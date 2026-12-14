@@ -1,9 +1,32 @@
 deptrac:
-  paths:
-    - ./src
-  layers:
-    - name: Controller
-      collectors:
-        - { type: directory, value: src/Controller/.* }
-  ruleset:
-    Controller: []
+    paths:
+        - ./src
+    layers:
+        - name: Controller
+          collectors:
+              - { type: directory, value: src/Controller/.* }
+        - name: EventListener
+          collectors:
+              - { type: directory, value: src/EventListener/.* }
+        - name: Dto
+          collectors:
+              - { type: directory, value: src/Dto/.* }
+        - name: Exception
+          collectors:
+              - { type: directory, value: src/Exception/.* }
+        - name: Formatter
+          collectors:
+              - { type: directory, value: src/Formatter/.* }
+        - name: Validator
+          collectors:
+              - { type: directory, value: src/Validator/.* }
+        - name: VendorHttpFoundation
+          collectors:
+              - { type: classLike, value: '^Symfony\\Component\\Http(Foundation|Kernel)\\.*' }
+    ruleset:
+        Controller: [Validator, Formatter, Dto, Exception, VendorHttpFoundation]
+        EventListener: [Formatter, Dto, Exception, VendorHttpFoundation]
+        Dto: [Exception]
+        Exception: [Exception]
+        Formatter: []
+        Validator: [Exception, Formatter, VendorHttpFoundation]
