@@ -30,7 +30,7 @@ final class EstimateLoader
     }
 
     /**
-     * @return bool whether the lines were created
+     * @return bool false when the estimate already had lines and nothing was loaded
      */
     public function load(string $estimateJson): bool
     {
