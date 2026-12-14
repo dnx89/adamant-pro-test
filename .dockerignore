@@ -1,0 +1,5 @@
+*
+!frontend
+!docker/web
+frontend/node_modules
+frontend/dist

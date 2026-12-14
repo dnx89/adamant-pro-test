@@ -1,0 +1,9 @@
+deptrac:
+  paths:
+    - ./src
+  layers:
+    - name: Controller
+      collectors:
+        - { type: directory, value: src/Controller/.* }
+  ruleset:
+    Controller: []
