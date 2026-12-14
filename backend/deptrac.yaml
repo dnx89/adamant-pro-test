@@ -8,6 +8,12 @@ deptrac:
     - name: EventListener
       collectors:
         - { type: directory, value: src/EventListener/.* }
+    - name: Command
+      collectors:
+        - { type: directory, value: src/Command/.* }
+    - name: Service
+      collectors:
+        - { type: directory, value: src/Service/.* }
     - name: Repository
       collectors:
         - { type: directory, value: src/Repository/.* }
@@ -45,8 +51,10 @@ deptrac:
       collectors:
         - { type: classLike, value: '^Doctrine\\ORM\\(Query|QueryBuilder)$' }
   ruleset:
-    Controller: [Validator, Formatter, Dto, Enum, Exception, VendorHttpFoundation]
+    Controller: [Service, Validator, Formatter, Dto, Enum, Exception, VendorHttpFoundation]
     EventListener: [Formatter, Dto, Exception, VendorHttpFoundation]
+    Command: [Service, Dto]
+    Service: [Repository, Entity, Dto, Enum, ValueObject, Exception, Formatter]
     Repository: [Entity, Dto, Enum, ValueObject, Formatter, VendorDbal, VendorDbalTypes, VendorOrmQuery]
     Entity: [Repository, Dto, Enum, ValueObject, Exception, VendorDbalTypes]
     Dto: [Entity, Enum, ValueObject, Exception]

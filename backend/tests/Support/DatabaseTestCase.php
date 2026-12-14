@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use App\Service\Estimate\EstimateLoader;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -36,6 +37,14 @@ abstract class DatabaseTestCase extends WebTestCase
                 implode(', ', array_map(static fn (string $table): string => '"' . $table . '"', $tables))
             ));
         }
+
+        $this->loadEstimate();
+    }
+
+    protected function loadEstimate(): void
+    {
+        static::getContainer()->get(EstimateLoader::class)->load((string) file_get_contents('/data/koshtorys.json'));
+        static::getContainer()->get('doctrine')->getManager()->clear();
     }
 
     protected function connection(): Connection
