@@ -1,32 +1,57 @@
 deptrac:
-    paths:
-        - ./src
-    layers:
-        - name: Controller
-          collectors:
-              - { type: directory, value: src/Controller/.* }
-        - name: EventListener
-          collectors:
-              - { type: directory, value: src/EventListener/.* }
-        - name: Dto
-          collectors:
-              - { type: directory, value: src/Dto/.* }
-        - name: Exception
-          collectors:
-              - { type: directory, value: src/Exception/.* }
-        - name: Formatter
-          collectors:
-              - { type: directory, value: src/Formatter/.* }
-        - name: Validator
-          collectors:
-              - { type: directory, value: src/Validator/.* }
-        - name: VendorHttpFoundation
-          collectors:
-              - { type: classLike, value: '^Symfony\\Component\\Http(Foundation|Kernel)\\.*' }
-    ruleset:
-        Controller: [Validator, Formatter, Dto, Exception, VendorHttpFoundation]
-        EventListener: [Formatter, Dto, Exception, VendorHttpFoundation]
-        Dto: [Exception]
-        Exception: [Exception]
-        Formatter: []
-        Validator: [Exception, Formatter, VendorHttpFoundation]
+  paths:
+    - ./src
+  layers:
+    - name: Controller
+      collectors:
+        - { type: directory, value: src/Controller/.* }
+    - name: EventListener
+      collectors:
+        - { type: directory, value: src/EventListener/.* }
+    - name: Repository
+      collectors:
+        - { type: directory, value: src/Repository/.* }
+    - name: Entity
+      collectors:
+        - { type: directory, value: src/Entity/.* }
+    - name: Dto
+      collectors:
+        - { type: directory, value: src/Dto/.* }
+    - name: Enum
+      collectors:
+        - { type: directory, value: src/Enum/.* }
+    - name: ValueObject
+      collectors:
+        - { type: directory, value: src/ValueObject/.* }
+    - name: Exception
+      collectors:
+        - { type: directory, value: src/Exception/.* }
+    - name: Formatter
+      collectors:
+        - { type: directory, value: src/Formatter/.* }
+    - name: Validator
+      collectors:
+        - { type: directory, value: src/Validator/.* }
+    - name: VendorHttpFoundation
+      collectors:
+        - { type: classLike, value: '^Symfony\\Component\\Http(Foundation|Kernel)\\.*' }
+    - name: VendorDbalTypes
+      collectors:
+        - { type: classLike, value: '^Doctrine\\DBAL\\Types\\Types$' }
+    - name: VendorDbal
+      collectors:
+        - { type: classLike, value: '^Doctrine\\DBAL\\(?!Types\\Types$).*' }
+    - name: VendorOrmQuery
+      collectors:
+        - { type: classLike, value: '^Doctrine\\ORM\\(Query|QueryBuilder)$' }
+  ruleset:
+    Controller: [Validator, Formatter, Dto, Enum, Exception, VendorHttpFoundation]
+    EventListener: [Formatter, Dto, Exception, VendorHttpFoundation]
+    Repository: [Entity, Dto, Enum, ValueObject, Formatter, VendorDbal, VendorDbalTypes, VendorOrmQuery]
+    Entity: [Repository, Dto, Enum, ValueObject, Exception, VendorDbalTypes]
+    Dto: [Entity, Enum, ValueObject, Exception]
+    Enum: [Enum, ValueObject, Exception]
+    ValueObject: [Enum, ValueObject, Exception]
+    Exception: [Enum, ValueObject, Exception]
+    Formatter: [Entity]
+    Validator: [Exception, Formatter, VendorHttpFoundation]

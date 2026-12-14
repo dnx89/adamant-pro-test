@@ -26,6 +26,15 @@ final class ViolationMessages
     public const UNKNOWN_ENDPOINT = 'Такої адреси або методу в API немає.';
 
     private const MESSAGES = [
+        'quantity_not_a_number' => 'Кількість «{value}» не є числом.',
+        'quantity_not_positive' => 'Кількість має бути більшою за 0.',
+        'quantity_fraction_for_unit' => 'Кількість в одиницях «{unit}» має бути цілою.',
+        'quantity_too_precise' => 'Кількість може мати не більше двох знаків після коми.',
+        'quantity_too_large' => 'Кількість {value} більша за граничну 999 999,99.',
+        'price_not_a_number' => 'Ціна «{value}» не є числом.',
+        'price_not_positive' => 'Ціна має бути більшою за 0.',
+        'price_too_precise' => 'Ціна може мати не більше чотирьох знаків після коми.',
+        'price_too_large' => 'Ціна {value} більша за граничну 999 999,9999.',
     ];
 
     /**
