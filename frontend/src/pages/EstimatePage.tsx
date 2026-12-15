@@ -20,7 +20,7 @@ function PriceCell({ line, onDone }: { line: EstimateLine; onDone: () => unknown
         <>
           <Field error={action.fields.price}><input value={price} onChange={(event) => setPrice(event.target.value)} size={8} /></Field>{' '}
           <button type="button" disabled={action.busy} onClick={() => void save()}>Зберегти</button>
-          <button type="button" onClick={() => setEditing(false)}>×</button>
+          <button type="button" onClick={() => { setEditing(false); action.cancel() }}>×</button>
         </>
       ) : (
         <>{formatPrice(line.price)} <button type="button" onClick={() => setEditing(true)}>Змінити</button></>
@@ -42,7 +42,7 @@ function NameCell({ line, onDone }: { line: EstimateLine; onDone: () => unknown 
         <>
           <Field error={action.fields.name}><input value={name} onChange={(event) => setName(event.target.value)} size={40} /></Field>{' '}
           <button type="button" disabled={action.busy} onClick={() => void save()}>Зберегти</button>
-          <button type="button" onClick={() => setEditing(false)}>×</button>
+          <button type="button" onClick={() => { setEditing(false); action.cancel() }}>×</button>
         </>
       ) : (
         <>{line.name} <button type="button" onClick={() => setEditing(true)}>Змінити</button></>

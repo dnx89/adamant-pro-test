@@ -68,7 +68,7 @@ function WorkRow({ work, lines, onDone, chosen, onChoose }: RowProps) {
             <Field error={action.fields.quantity}><input value={quantity} onChange={(event) => setQuantity(event.target.value)} size={8} /></Field>{' '}
             <Field error={action.fields.performedAt}><input type="datetime-local" value={performedAt} onChange={(event) => setPerformedAt(event.target.value)} /></Field>{' '}
             <button type="button" disabled={action.busy} onClick={() => void save()}>Зберегти</button>
-            <button type="button" onClick={() => setEditing(false)}>Скасувати</button>
+            <button type="button" onClick={() => { setEditing(false); action.cancel() }}>Скасувати</button>
           </>
         ) : (
           <>

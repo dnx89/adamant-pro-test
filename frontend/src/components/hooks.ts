@@ -25,7 +25,8 @@ export function useLoad<T>(load: () => Promise<T>): { data: T | null; error: str
 /**
  * Runs an action of the engineer. A refusal is kept as the message to show next to the action and
  * the texts to show under the fields it names; a refusal for going over the estimate is kept as the
- * excess to confirm, and confirm() repeats the same action with that excess.
+ * excess to confirm, and confirm() repeats the same action with that excess. cancel() forgets the
+ * refusal, for a form that is closed or a confirmation that is declined.
  */
 export function useAction(onDone: () => unknown) {
   const [error, setError] = useState<string | null>(null)
@@ -60,7 +61,13 @@ export function useAction(onDone: () => unknown) {
     }
   }, [pending, run])
 
-  return { error, fields, busy, pending, run, confirm, cancel: () => setPending(null) }
+  const cancel = () => {
+    setPending(null)
+    setError(null)
+    setFields({})
+  }
+
+  return { error, fields, busy, pending, run, confirm, cancel }
 }
 
 export type Action = ReturnType<typeof useAction>
