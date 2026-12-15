@@ -11,7 +11,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * Starts every test on an empty test database. Tables are truncated rather than rolled back, so
- * rows committed by other processes are cleared too.
+ * rows committed by other processes are cleared too. It also sends JSON requests to the API
+ * and finds an estimate line by its number.
  */
 abstract class DatabaseTestCase extends WebTestCase
 {
@@ -50,5 +51,55 @@ abstract class DatabaseTestCase extends WebTestCase
     protected function connection(): Connection
     {
         return static::getContainer()->get(Connection::class);
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    protected function getJson(string $uri): array
+    {
+        $this->client->request('GET', $uri);
+        self::assertResponseIsSuccessful();
+
+        return $this->responseJson();
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     * @return array<mixed>
+     */
+    protected function sendJson(string $method, string $uri, array $body = []): array
+    {
+        $this->client->request($method, $uri, [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($body, JSON_THROW_ON_ERROR));
+
+        return $this->responseJson();
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    protected function responseJson(): array
+    {
+        $content = (string) $this->client->getResponse()->getContent();
+
+        return $content === '' ? [] : json_decode($content, true, 512, JSON_THROW_ON_ERROR);
+    }
+
+    protected function lineId(int $number): int
+    {
+        return (int) $this->connection()->fetchOne('SELECT id FROM estimate_line WHERE number = ?', [$number]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function estimateLine(int $number): array
+    {
+        foreach ($this->getJson('/api/estimate') as $line) {
+            if ($line['number'] === $number) {
+                return $line;
+            }
+        }
+        self::fail(sprintf('Estimate line %d is not listed.', $number));
     }
 }

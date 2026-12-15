@@ -35,6 +35,9 @@ final class ViolationMessages
         'price_not_positive' => 'Ціна має бути більшою за 0.',
         'price_too_precise' => 'Ціна може мати не більше чотирьох знаків після коми.',
         'price_too_large' => 'Ціна {value} більша за граничну 999 999,9999.',
+        'estimate_line_not_found' => 'Рядок кошторису не знайдено.',
+        'estimate_line_in_act' => 'Рядок {number} уже є в акті, його назву змінити не можна.',
+        'estimate_line_has_works' => 'На рядку {number} є роботи, його не можна видалити.',
     ];
 
     /**

@@ -1,0 +1,31 @@
+const groups = new Intl.NumberFormat('uk-UA', { useGrouping: true, maximumFractionDigits: 0 })
+
+/** A decimal string in Ukrainian format, without turning it into a float: "1687.5" → "1 687,50". */
+export function formatDecimal(value: string, fractionDigits = 2): string {
+  const negative = value.startsWith('-')
+  const [integer, fraction = ''] = (negative ? value.slice(1) : value).split('.')
+  const grouped = groups.format(BigInt(integer === '' ? '0' : integer))
+  const digits = fraction.padEnd(fractionDigits, '0').slice(0, Math.max(fractionDigits, 0))
+  return (negative ? '−' : '') + grouped + (digits === '' ? '' : ',' + digits)
+}
+
+/** A price as a number, with two decimals or more when the third or fourth is not zero: "16.8700" → "16,87". */
+export function formatPriceNumber(value: string): string {
+  const [, fraction = ''] = value.split('.')
+  return formatDecimal(value, Math.max(2, fraction.replace(/0+$/, '').length))
+}
+
+/** A price followed by the hryvnia abbreviation. */
+export function formatPrice(value: string): string {
+  return formatPriceNumber(value) + ' грн'
+}
+
+/** A quantity with its unit; whole quantities lose their ",00". */
+export function formatQuantity(value: string | null, unit?: string | null): string {
+  if (value === null) {
+    return '—'
+  }
+  const [, fraction = ''] = value.split('.')
+  const text = /^0*$/.test(fraction) ? formatDecimal(value, 0) : formatDecimal(value.replace(/0+$/, ''), fraction.replace(/0+$/, '').length)
+  return unit ? `${text} ${unit}` : text
+}

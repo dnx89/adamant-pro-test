@@ -13,4 +13,17 @@ namespace App\Exception;
  */
 final class BusinessRuleViolation extends ApiException
 {
+    /**
+     * Runs $check and returns what it returns. If $check throws a BusinessRuleViolation without
+     * a field, throws it again with $path as the field, so the error is shown next to that
+     * request value. A violation that already has a field is thrown unchanged.
+     */
+    public static function inField(string $path, callable $check): mixed
+    {
+        try {
+            return $check();
+        } catch (BusinessRuleViolation $violation) {
+            throw $violation->field === null ? new self($violation->errorCode, $violation->parameters, $path, $violation->status) : $violation;
+        }
+    }
 }

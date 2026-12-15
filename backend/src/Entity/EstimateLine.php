@@ -12,7 +12,8 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * A line of the estimate: a kind of work, its unit, how much the estimate provides for and the
- * current price per unit without VAT.
+ * current price per unit without VAT. A deleted line keeps its row and its number, marked with the
+ * time it was deleted.
  */
 #[ORM\Entity(repositoryClass: EstimateLineRepository::class)]
 #[ORM\Table(name: 'estimate_line')]
@@ -38,6 +39,9 @@ class EstimateLine
 
     #[ORM\Column(type: Types::DECIMAL, precision: 14, scale: 4)]
     private string $price;
+
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $deletedAt = null;
 
     public function __construct(
         int $number,
@@ -86,5 +90,20 @@ class EstimateLine
     public function changePrice(Money $price): void
     {
         $this->price = $price->toString();
+    }
+
+    public function rename(string $name): void
+    {
+        $this->name = $name;
+    }
+
+    public function delete(\DateTimeImmutable $at): void
+    {
+        $this->deletedAt = $at;
+    }
+
+    public function isDeleted(): bool
+    {
+        return $this->deletedAt !== null;
     }
 }
