@@ -11,8 +11,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * Starts every test on an empty test database. Tables are truncated rather than rolled back, so
- * rows committed by other processes are cleared too. It also sends JSON requests to the API
- * and finds an estimate line by its number.
+ * rows committed by other processes are cleared too. It also sends JSON requests to the API,
+ * finds an estimate line by its number, adds works and reads them back.
  */
 abstract class DatabaseTestCase extends WebTestCase
 {
@@ -101,5 +101,55 @@ abstract class DatabaseTestCase extends WebTestCase
             }
         }
         self::fail(sprintf('Estimate line %d is not listed.', $number));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function work(int $workId): array
+    {
+        foreach ($this->getJson('/api/works') as $work) {
+            if ($work['id'] === $workId) {
+                return $work;
+            }
+        }
+        self::fail(sprintf('Work %d is not listed.', $workId));
+    }
+
+    /**
+     * The confirmed quantity of an estimate line: the sum of its confirmed works.
+     */
+    protected function confirmedOnLine(int $number): string
+    {
+        return (string) $this->connection()->fetchOne(
+            'SELECT COALESCE(SUM(w.quantity), 0.00) FROM work w JOIN estimate_line l ON l.id = w.estimate_line_id WHERE l.number = ? AND w.status = ?',
+            [$number, 'confirmed'],
+        );
+    }
+
+    /**
+     * Adds a work on an estimate line and returns its id.
+     */
+    protected function addWork(int $lineNumber, string $quantity, ?string $excess = null): int
+    {
+        $body = ['estimateLineId' => $this->lineId($lineNumber), 'quantity' => $quantity];
+        if ($excess !== null) {
+            $body['overEstimateConfirmed'] = $excess;
+        }
+        $result = $this->sendJson('POST', '/api/works', $body);
+        self::assertResponseStatusCodeSame(201);
+
+        return $result['workId'];
+    }
+
+    /**
+     * Adds an additional work and returns its id.
+     */
+    protected function addAdditionalWork(string $name, string $unit, string $price, string $quantity): int
+    {
+        $result = $this->sendJson('POST', '/api/works', ['name' => $name, 'unit' => $unit, 'price' => $price, 'quantity' => $quantity]);
+        self::assertResponseStatusCodeSame(201);
+
+        return $result['workId'];
     }
 }

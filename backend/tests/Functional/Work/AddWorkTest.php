@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Work;
+
+use App\Tests\Support\DatabaseTestCase;
+
+final class AddWorkTest extends DatabaseTestCase
+{
+    public function testWorkOnAnEstimateLine(): void
+    {
+        $result = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(11), 'quantity' => '7', 'comment' => 'повідомили телефоном']);
+
+        self::assertResponseStatusCodeSame(201);
+        $work = $this->work($result['workId']);
+        self::assertSame([11, 'шт', null, '7.00', 'повідомили телефоном', false], [$work['estimateLineNumber'], $work['unit'], $work['price'], $work['quantity'], $work['comment'], $work['rejected']]);
+        self::assertSame('7.00', $this->estimateLine(11)['confirmed']);
+    }
+
+    public function testCommentIsOptional(): void
+    {
+        $workId = $this->addWork(8, '1');
+
+        self::assertNull($this->work($workId)['comment']);
+        self::assertSame('1.00', $this->confirmedOnLine(8));
+    }
+
+    public function testAdditionalWork(): void
+    {
+        $workId = $this->addAdditionalWork('Монтаж датчика руху', 'шт', '150.125', '3');
+
+        $work = $this->work($workId);
+        self::assertSame([null, null, 'Монтаж датчика руху', 'шт', '150.1250', '3.00'], [$work['estimateLineId'], $work['estimateLineNumber'], $work['name'], $work['unit'], $work['price'], $work['quantity']]);
+    }
+
+    public function testAdditionalWorkNeedsItsPrice(): void
+    {
+        $refusal = $this->sendJson('POST', '/api/works', ['name' => 'Монтаж датчика руху', 'unit' => 'шт', 'quantity' => '3']);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame(['price'], array_keys($refusal['error']['details']['fields']));
+        self::assertSame([], $this->getJson('/api/works'));
+    }
+
+    public function testLineAndAdditionalDetailsTogetherAreRefused(): void
+    {
+        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(8), 'name' => 'Щось', 'unit' => 'шт', 'price' => '10', 'quantity' => '1']);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('line_or_additional_details', $refusal['error']['code']);
+    }
+
+    public function testFractionOfPiecesIsRefused(): void
+    {
+        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(8), 'quantity' => '2.5']);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('quantity_fraction_for_unit', $refusal['error']['code']);
+    }
+
+    public function testAboveTheEstimateNeedsTheExcess(): void
+    {
+        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(9), 'quantity' => '2']);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame(['over_estimate_confirmation_required', '1.00'], [$refusal['error']['code'], $refusal['error']['details']['excess']]);
+        self::assertSame('0.00', $this->confirmedOnLine(9));
+
+        $this->addWork(9, '2', '1');
+
+        self::assertSame('2.00', $this->confirmedOnLine(9));
+        self::assertSame('1.00', $this->estimateLine(9)['overEstimate']);
+    }
+
+    public function testAWrongExcessIsAskedAgain(): void
+    {
+        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(9), 'quantity' => '3', 'overEstimateConfirmed' => '1']);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('2.00', $refusal['error']['details']['excess']);
+    }
+}

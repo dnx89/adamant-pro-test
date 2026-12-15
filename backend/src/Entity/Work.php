@@ -137,7 +137,7 @@ class Work
      * Sets the line, or the details of an additional work, and the quantity the engineer settled on;
      * the checks against acts and the estimate are made by the caller under the locks.
      */
-    public function correct(WorkSubjectDto $subject, Quantity $quantity, \DateTimeImmutable $at): void
+    public function change(WorkSubjectDto $subject, Quantity $quantity, \DateTimeImmutable $at): void
     {
         $this->setSubject($subject);
         $this->quantity = $quantity->toString();
@@ -147,6 +147,12 @@ class Work
     public function reject(\DateTimeImmutable $at): void
     {
         $this->status = WorkStatus::Rejected;
+        $this->updatedAt = $at;
+    }
+
+    public function restore(\DateTimeImmutable $at): void
+    {
+        $this->status = WorkStatus::Confirmed;
         $this->updatedAt = $at;
     }
 

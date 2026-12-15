@@ -104,6 +104,30 @@ final class EstimateLineRepository extends ServiceEntityRepository
     }
 
     /**
+     * Locks the lines in id order and re-reads them.
+     *
+     * @param list<EstimateLine> $lines
+     */
+    public function lockAll(array $lines): void
+    {
+        usort($lines, static fn (EstimateLine $a, EstimateLine $b): int => $a->getId() <=> $b->getId());
+        foreach ($lines as $line) {
+            $this->getEntityManager()->refresh($line, LockMode::PESSIMISTIC_WRITE);
+        }
+    }
+
+    /**
+     * The sum of the quantities of the line's confirmed works, read from the database.
+     */
+    public function confirmedQuantity(EstimateLine $line): string
+    {
+        return (string) $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COALESCE(SUM(c.confirmed), 0) FROM (' . self::confirmedByLineSql() . ') c WHERE c.estimate_line_id = :line',
+            ['line' => $line->getId(), 'confirmed' => WorkStatus::Confirmed->value],
+        );
+    }
+
+    /**
      * A subquery giving, per estimate line, the sum of its confirmed works: rows
      * (estimate_line_id, confirmed). The caller binds :confirmed to WorkStatus::Confirmed->value.
      */

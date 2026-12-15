@@ -17,6 +17,11 @@ export class ApiError extends Error {
     const fields = details.fields
     this.fields = fields !== null && typeof fields === 'object' && !Array.isArray(fields) ? fields as Record<string, string> : {}
   }
+
+  /** The excess a refusal for going over the estimate names, or null for any other refusal. */
+  get excess(): string | null {
+    return this.code === 'over_estimate_confirmation_required' ? String(this.details.excess) : null
+  }
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {

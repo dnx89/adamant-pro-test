@@ -38,6 +38,16 @@ final class ViolationMessages
         'estimate_line_not_found' => 'Рядок кошторису не знайдено.',
         'estimate_line_in_act' => 'Рядок {number} уже є в акті, його назву змінити не можна.',
         'estimate_line_has_works' => 'На рядку {number} є роботи, його не можна видалити.',
+        'line_or_additional_details' => 'Оберіть рядок кошторису або опишіть додаткову роботу — не обидва.',
+        'name_required' => 'Вкажіть назву роботи.',
+        'unit_required' => 'Оберіть одиницю.',
+        'price_required' => 'Вкажіть ціну.',
+        'work_kind_unchanged' => 'Роботу з рядка кошторису не можна перетворити на додаткову чи навпаки — відхиліть її і внесіть заново.',
+        'estimate_line_required' => 'Оберіть рядок кошторису.',
+        'work_not_found' => 'Роботу не знайдено.',
+        'work_rejected' => 'Роботу відхилено — її не можна змінити чи додати в акт.',
+        'work_not_rejected' => 'Робота не відхилена — повертати нічого.',
+        'over_estimate_confirmation_required' => 'Понад кошторис на {excess} {unit} (рядок {lineNumber}). Щоб зберегти, підтвердіть перевищення ще раз.',
     ];
 
     /**
@@ -52,7 +62,7 @@ final class ViolationMessages
             if (is_array($value)) {
                 $replacements['{' . $name . '}'] = implode(', ', array_filter($value, 'is_scalar'));
             } elseif (is_scalar($value)) {
-                $replacements['{' . $name . '}'] = (string) $value;
+                $replacements['{' . $name . '}'] = self::scalar($name, $value);
             }
         }
 
@@ -69,5 +79,16 @@ final class ViolationMessages
     public static function fields(string $code, array $parameters, ?string $field): array
     {
         return $field === null ? [] : [$field => self::message($code, $parameters)];
+    }
+
+    /** A parameter's value as the refusal text shows it: the excess with a decimal comma. */
+    private static function scalar(string $name, string|int|float|bool $value): string
+    {
+        return in_array($name, ['excess'], true) ? self::decimal((string) $value) : (string) $value;
+    }
+
+    private static function decimal(string $value): string
+    {
+        return str_replace('.', ',', $value);
     }
 }

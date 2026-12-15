@@ -105,4 +105,26 @@ final class EstimateTest extends DatabaseTestCase
         $this->sendJson('DELETE', sprintf('/api/estimate-lines/%d', $lineId));
         self::assertResponseStatusCodeSame(404);
     }
+
+    public function testLineWithAWorkIsNotDeleted(): void
+    {
+        $this->addWork(3, '10');
+
+        $refusal = $this->sendJson('DELETE', sprintf('/api/estimate-lines/%d', $this->lineId(3)));
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('estimate_line_has_works', $refusal['error']['code']);
+        self::assertCount(15, $this->getJson('/api/estimate'));
+    }
+
+    public function testWorkOnADeletedLineIsRefused(): void
+    {
+        $lineId = $this->lineId(15);
+        $this->sendJson('DELETE', sprintf('/api/estimate-lines/%d', $lineId));
+
+        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $lineId, 'quantity' => '1']);
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame('estimate_line_not_found', $refusal['error']['code']);
+    }
 }

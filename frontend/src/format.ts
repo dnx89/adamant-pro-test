@@ -1,3 +1,5 @@
+import type { Work } from './types'
+
 const groups = new Intl.NumberFormat('uk-UA', { useGrouping: true, maximumFractionDigits: 0 })
 
 /** A decimal string in Ukrainian format, without turning it into a float: "1687.5" → "1 687,50". */
@@ -28,4 +30,9 @@ export function formatQuantity(value: string | null, unit?: string | null): stri
   const [, fraction = ''] = value.split('.')
   const text = /^0*$/.test(fraction) ? formatDecimal(value, 0) : formatDecimal(value.replace(/0+$/, ''), fraction.replace(/0+$/, '').length)
   return unit ? `${text} ${unit}` : text
+}
+
+/** A work as a list names it: "3. Name" for a work on an estimate line, the bare name for an additional work. */
+export function workTitle(work: Pick<Work, 'estimateLineNumber' | 'name'>): string {
+  return work.estimateLineNumber === null ? work.name : `${work.estimateLineNumber}. ${work.name}`
 }
