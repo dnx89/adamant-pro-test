@@ -12,7 +12,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 /**
  * Starts every test on an empty test database. Tables are truncated rather than rolled back, so
  * rows committed by other processes are cleared too. It also sends JSON requests to the API,
- * finds an estimate line by its number, adds works and reads them back.
+ * finds an estimate line by its number, adds works, reads them back and creates acts from them.
  */
 abstract class DatabaseTestCase extends WebTestCase
 {
@@ -151,5 +151,20 @@ abstract class DatabaseTestCase extends WebTestCase
         self::assertResponseStatusCodeSame(201);
 
         return $result['workId'];
+    }
+
+    /**
+     * Creates an act for the first week of December taking everything free in the given works and
+     * returns its id.
+     *
+     * @param list<int> $workIds
+     */
+    protected function createAct(array $workIds): int
+    {
+        $items = array_map(fn (int $workId): array => ['workId' => $workId, 'quantity' => $this->work($workId)['free']], $workIds);
+        $result = $this->sendJson('POST', '/api/acts', ['periodFrom' => '2026-12-01', 'periodTo' => '2026-12-07', 'items' => $items]);
+        self::assertResponseStatusCodeSame(201);
+
+        return $result['actId'];
     }
 }

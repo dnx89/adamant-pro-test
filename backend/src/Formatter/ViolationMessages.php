@@ -45,8 +45,11 @@ final class ViolationMessages
         'work_kind_unchanged' => 'Роботу з рядка кошторису не можна перетворити на додаткову чи навпаки — відхиліть її і внесіть заново.',
         'estimate_line_required' => 'Оберіть рядок кошторису.',
         'work_not_found' => 'Роботу не знайдено.',
+        'works_not_found' => 'Роботи не знайдено (id {workIds}).',
         'work_rejected' => 'Роботу відхилено — її не можна змінити чи додати в акт.',
         'work_not_rejected' => 'Робота не відхилена — повертати нічого.',
+        'act_not_found' => 'Акт не знайдено.',
+        'taken_above_free' => 'Вільно лише {free} {unit} — більше взяти в акт не можна.',
         'over_estimate_confirmation_required' => 'Понад кошторис на {excess} {unit} (рядок {lineNumber}). Щоб зберегти, підтвердіть перевищення ще раз.',
     ];
 
@@ -69,10 +72,13 @@ final class ViolationMessages
         return strtr($template, $replacements);
     }
 
-    /** A parameter's value as the refusal text shows it: the excess with a decimal comma. */
+    /**
+     * A parameter's value as the refusal text shows it: the excess and the free amount with a
+     * decimal comma.
+     */
     private static function scalar(string $name, string|int|float|bool $value): string
     {
-        return in_array($name, ['excess'], true) ? self::decimal((string) $value) : (string) $value;
+        return in_array($name, ['excess', 'free'], true) ? self::decimal((string) $value) : (string) $value;
     }
 
     private static function decimal(string $value): string

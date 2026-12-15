@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api, decimalInput } from '../api'
 import { ActionFeedback } from '../components/ActionFeedback'
 import { Field } from '../components/Field'
@@ -13,7 +14,16 @@ import { ADDITIONAL, SUBJECT_FIELDS, emptySubject, subjectBody } from '../workSu
 const loadLines = () => api.get<EstimateLine[]>('/api/estimate')
 const loadWorks = () => api.get<Work[]>('/api/works')
 
-function WorkRow({ work, lines, onDone }: { work: Work; lines: EstimateLine[]; onDone: () => unknown }) {
+interface RowProps {
+  work: Work
+  lines: EstimateLine[]
+  onDone: () => unknown
+  /** Whether the work is chosen for a new act; null when it has nothing free to give one. */
+  chosen: boolean | null
+  onChoose: (on: boolean) => void
+}
+
+function WorkRow({ work, lines, onDone, chosen, onChoose }: RowProps) {
   const [editing, setEditing] = useState(false)
   const additional = work.estimateLineId === null
   const [lineId, setLineId] = useState(String(work.estimateLineId))
@@ -32,11 +42,14 @@ function WorkRow({ work, lines, onDone }: { work: Work; lines: EstimateLine[]; o
 
   return (
     <tr>
+      <td>{chosen !== null && <input type="checkbox" checked={chosen} onChange={(event) => onChoose(event.target.checked)} />}</td>
       <td>
         {workTitle(work)}
         {additional && <div className="note">додаткова робота, {formatPrice(work.price ?? '0')} за {work.unit}</div>}
       </td>
       <td className="num">{formatQuantity(work.quantity, work.unit)}</td>
+      <td className="num">{formatQuantity(work.inActs, work.unit)}</td>
+      <td className="num">{formatQuantity(work.free, work.unit)}</td>
       <td>{work.comment}</td>
       <td>
         {work.rejected ? (
@@ -69,6 +82,14 @@ export function WorksPage() {
   const works = useLoad(loadWorks)
   const lines = useLoad(loadLines)
   const [adding, setAdding] = useState(false)
+  const [chosen, setChosen] = useState<Set<number>>(new Set())
+  const navigate = useNavigate()
+
+  const choose = (id: number, on: boolean) => setChosen((current) => {
+    const next = new Set(current)
+    if (on) { next.add(id) } else { next.delete(id) }
+    return next
+  })
 
   const reloadAll = useCallback(async () => {
     await Promise.all([works.reload(), lines.reload()])
@@ -78,13 +99,16 @@ export function WorksPage() {
     <>
       <h1>Роботи</h1>
       <div className="form">
-        <button type="button" onClick={() => setAdding(!adding)}>Внести роботу</button>
+        <button type="button" onClick={() => setAdding(!adding)}>Внести роботу</button>{' '}
+        <button type="button" disabled={chosen.size === 0} onClick={() => navigate(`/acts/new?works=${[...chosen].join(',')}`)}>
+          Створити акт з обраних{chosen.size > 0 && ` (${chosen.size})`}
+        </button>
       </div>
       {adding && <AddWorkForm lines={lines.data ?? []} onDone={() => { setAdding(false); return reloadAll() }} />}
       {works.error && <div className="error">{works.error}</div>}
       <table>
         <thead>
-          <tr><th>Робота</th><th className="num">Кількість</th><th>Коментар</th><th></th></tr>
+          <tr><th></th><th>Робота</th><th className="num">Кількість</th><th className="num">В актах</th><th className="num">Вільно</th><th>Коментар</th><th></th></tr>
         </thead>
         <tbody>
           {works.data?.map((work) => (
@@ -93,6 +117,8 @@ export function WorksPage() {
               work={work}
               lines={lines.data ?? []}
               onDone={reloadAll}
+              chosen={!work.rejected && work.free !== '0.00' ? chosen.has(work.id) : null}
+              onChoose={(on) => choose(work.id, on)}
             />
           ))}
         </tbody>

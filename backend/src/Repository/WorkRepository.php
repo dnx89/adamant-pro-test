@@ -6,8 +6,11 @@ namespace App\Repository;
 
 use App\Dto\Result\Work\WorkDto;
 use App\Entity\Work;
+use App\Enum\ActStatus;
 use App\Enum\WorkStatus;
+use Brick\Math\BigDecimal;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -35,8 +38,32 @@ final class WorkRepository extends ServiceEntityRepository
     }
 
     /**
-     * All works for the works screen: by estimate line number, additional works after them by name,
-     * rejected works last.
+     * The works with the given ids, locked in id order; an id no work has is missing from the result.
+     *
+     * @param list<int> $ids
+     * @return array<int, Work> by id
+     */
+    public function findAndLockByIds(array $ids): array
+    {
+        $works = $this->createQueryBuilder('w')
+            ->where('w.id IN (:ids)')
+            ->setParameter('ids', $ids)
+            ->orderBy('w.id')
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->getResult();
+
+        $byId = [];
+        foreach ($works as $work) {
+            $byId[$work->getId()] = $work;
+        }
+
+        return $byId;
+    }
+
+    /**
+     * All works for the works screen, with what acts holding volume took from each and what is free:
+     * by estimate line number, additional works after them by name, rejected works last.
      *
      * @return list<WorkDto>
      */
@@ -44,23 +71,32 @@ final class WorkRepository extends ServiceEntityRepository
     {
         $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
             'SELECT w.id, w.estimate_line_id, l.number, COALESCE(l.name, w.name) AS name, COALESCE(l.unit, w.unit) AS unit,
-                    w.price, w.quantity, w.comment, w.status
+                    w.price, w.quantity, w.comment, w.status, COALESCE(t.taken, 0)::numeric(12, 2) AS in_acts
              FROM work w
              LEFT JOIN estimate_line l ON l.id = w.estimate_line_id
+             LEFT JOIN (' . ActWorkRepository::takenByWorkSql() . ') t ON t.work_id = w.id
              ORDER BY w.status = :rejected, l.number NULLS LAST, w.name, w.id',
-            ['rejected' => WorkStatus::Rejected->value],
+            ['rejected' => WorkStatus::Rejected->value, 'holding' => ActStatus::holdingVolumeValues()],
+            ['holding' => ArrayParameterType::STRING],
         );
 
-        return array_map(static fn (array $row): WorkDto => new WorkDto(
-            (int) $row['id'],
-            $row['estimate_line_id'] !== null ? (int) $row['estimate_line_id'] : null,
-            $row['number'] !== null ? (int) $row['number'] : null,
-            (string) $row['name'],
-            (string) $row['unit'],
-            $row['price'] !== null ? (string) $row['price'] : null,
-            (string) $row['quantity'],
-            $row['comment'],
-            $row['status'] === WorkStatus::Rejected->value,
-        ), $rows);
+        return array_map(static function (array $row): WorkDto {
+            $rejected = $row['status'] === WorkStatus::Rejected->value;
+            $free = $rejected ? BigDecimal::zero()->toScale(2) : BigDecimal::of((string) $row['quantity'])->minus((string) $row['in_acts']);
+
+            return new WorkDto(
+                (int) $row['id'],
+                $row['estimate_line_id'] !== null ? (int) $row['estimate_line_id'] : null,
+                $row['number'] !== null ? (int) $row['number'] : null,
+                (string) $row['name'],
+                (string) $row['unit'],
+                $row['price'] !== null ? (string) $row['price'] : null,
+                (string) $row['quantity'],
+                (string) $row['in_acts'],
+                $free->toString(),
+                $row['comment'],
+                $rejected,
+            );
+        }, $rows);
     }
 }

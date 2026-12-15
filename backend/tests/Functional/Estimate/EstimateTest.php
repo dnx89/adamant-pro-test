@@ -127,4 +127,15 @@ final class EstimateTest extends DatabaseTestCase
         self::assertResponseStatusCodeSame(404);
         self::assertSame('estimate_line_not_found', $refusal['error']['code']);
     }
+
+    public function testLineInAnActIsNotRenamed(): void
+    {
+        $this->createAct([$this->addWork(3, '10')]);
+
+        $refusal = $this->sendJson('PATCH', sprintf('/api/estimate-lines/%d/name', $this->lineId(3)), ['name' => 'Інша назва']);
+
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('estimate_line_in_act', $refusal['error']['code']);
+        self::assertSame('Рядок 3 уже є в акті, його назву змінити не можна.', $refusal['error']['details']['fields']['name']['message'] ?? null);
+    }
 }

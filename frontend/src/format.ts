@@ -1,4 +1,4 @@
-import type { Work } from './types'
+import type { ActStatus, Work } from './types'
 
 const groups = new Intl.NumberFormat('uk-UA', { useGrouping: true, maximumFractionDigits: 0 })
 
@@ -9,6 +9,11 @@ export function formatDecimal(value: string, fractionDigits = 2): string {
   const grouped = groups.format(BigInt(integer === '' ? '0' : integer))
   const digits = fraction.padEnd(fractionDigits, '0').slice(0, Math.max(fractionDigits, 0))
   return (negative ? '−' : '') + grouped + (digits === '' ? '' : ',' + digits)
+}
+
+/** A sum of money with two decimals followed by the hryvnia abbreviation: "2024.4" → "2 024,40". */
+export function formatMoney(value: string): string {
+  return formatDecimal(value) + ' грн'
 }
 
 /** A price as a number, with two decimals or more when the third or fourth is not zero: "16.8700" → "16,87". */
@@ -35,4 +40,17 @@ export function formatQuantity(value: string | null, unit?: string | null): stri
 /** A work as a list names it: "3. Name" for a work on an estimate line, the bare name for an additional work. */
 export function workTitle(work: Pick<Work, 'estimateLineNumber' | 'name'>): string {
   return work.estimateLineNumber === null ? work.name : `${work.estimateLineNumber}. ${work.name}`
+}
+
+/** "2026-12-05" → "05.12.2026". */
+export function formatDate(value: string): string {
+  const [year, month, day] = value.slice(0, 10).split('-')
+  return `${day}.${month}.${year}`
+}
+
+export const actStatusLabel: Record<ActStatus, string> = {
+  draft: 'Чернетка',
+  sent: 'Відправлено замовнику',
+  approved: 'Узгоджено із замовником',
+  cancelled: 'Скасовано',
 }

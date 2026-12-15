@@ -28,6 +28,26 @@ final class BusinessRuleViolation extends \DomainException
     }
 
     /**
+     * One refusal with every rule the given refusals broke, in their order. Refusals of different
+     * statuses are answered with 409.
+     *
+     * @param non-empty-list<self> $violations
+     */
+    public static function together(array $violations): self
+    {
+        $status = $violations[0]->status;
+        $errors = [];
+        foreach ($violations as $violation) {
+            if ($violation->status !== $status) {
+                $status = 409;
+            }
+            $errors = [...$errors, ...$violation->errors];
+        }
+
+        return self::ofErrors($errors, $status);
+    }
+
+    /**
      * Runs $check and returns what it returns. If $check throws a BusinessRuleViolation, throws it
      * again with $path as the field of every broken rule that has no field yet, so the error is shown
      * next to that request value.
