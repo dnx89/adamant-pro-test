@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { actSums, fromHundredths, toHundredths, vatPercent } from '../actTotals'
 import { api, decimalInput } from '../api'
 import { ActionFeedback } from '../components/ActionFeedback'
+import { ActStatusButtons } from '../components/ActStatusButtons'
 import { Field } from '../components/Field'
 import { useAction, useLoad } from '../components/hooks'
 import { actStatusLabel, formatDate, formatDateTime, formatMoney, formatPrice, formatQuantity, workTitle } from '../format'
@@ -145,12 +146,6 @@ export function ActPage() {
   }))
   const setQuantity = (workId: number, quantity: string) => setForm({ ...form, quantities: { ...form.quantities, [workId]: quantity } })
   const dirty = JSON.stringify(form) !== JSON.stringify(draftOf(data))
-  const changeStatus = (step: 'send' | 'approve' | 'cancel') => action.run(() => api.post(`/api/acts/${data.id}/${step}`))
-  const cancel = () => {
-    if (window.confirm(`Скасувати акт № ${data.number}? Скасований акт не відновлюється.`)) {
-      void changeStatus('cancel')
-    }
-  }
 
   const inAct = new Set(Object.keys(form.quantities).map(Number))
   const addable = (selectable.data ?? []).filter((work) => !inAct.has(work.id))
@@ -226,18 +221,7 @@ export function ActPage() {
           <button type="button" disabled={action.busy || !readable} onClick={() => void save()}>Зберегти</button>
         </div>
       )}
-      {(data.status === 'draft' || data.status === 'sent') && (
-        <div className="form">
-          {data.status === 'draft' && (
-            <button type="button" disabled={action.busy || dirty} onClick={() => void changeStatus('send')}>Відправити замовнику</button>
-          )}
-          {data.status === 'sent' && (
-            <button type="button" disabled={action.busy} onClick={() => void changeStatus('approve')}>Узгодити із замовником</button>
-          )}{' '}
-          <button type="button" disabled={action.busy} onClick={cancel}>Скасувати акт</button>
-          {data.status === 'draft' && dirty && <span className="note"> Збережіть зміни, щоб відправити акт.</span>}
-        </div>
-      )}
+      <div className="form"><ActStatusButtons act={data} action={action} dirty={dirty} /></div>
       <ActionFeedback action={action} shown={shownPaths} />
     </>
   )
