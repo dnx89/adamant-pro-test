@@ -69,18 +69,6 @@ final class ViolationMessages
         return strtr($template, $replacements);
     }
 
-    /**
-     * The text of the refusal under the field it names, by the path of the field in the request.
-     *
-     * @param array<string, mixed> $parameters
-     *
-     * @return array<string, string>
-     */
-    public static function fields(string $code, array $parameters, ?string $field): array
-    {
-        return $field === null ? [] : [$field => self::message($code, $parameters)];
-    }
-
     /** A parameter's value as the refusal text shows it: the excess with a decimal comma. */
     private static function scalar(string $name, string|int|float|bool $value): string
     {

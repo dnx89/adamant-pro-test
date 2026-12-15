@@ -38,7 +38,7 @@ final class QuantityTest extends TestCase
             Quantity::of($value, $unit);
             self::fail('The quantity was accepted.');
         } catch (BusinessRuleViolation $violation) {
-            self::assertSame($code, $violation->errorCode);
+            self::assertSame($code, $violation->errors()[0]['code']);
         }
     }
 

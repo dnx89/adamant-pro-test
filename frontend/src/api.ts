@@ -1,7 +1,8 @@
 /**
  * A refusal or a failure of the server, carrying its Ukrainian message, its code and the values
  * behind it. A refusal about values of the request carries, in `fields`, the text for each value by
- * its path in the request body (`quantity`, `items[2].quantity`).
+ * its path in the request body (`quantity`, `items[2].quantity`); the answer gives each such value
+ * its text with the code and parameters of its refusal, and only the text is kept here.
  */
 export class ApiError extends Error {
   readonly code: string
@@ -15,7 +16,9 @@ export class ApiError extends Error {
     this.code = code
     this.details = details
     const fields = details.fields
-    this.fields = fields !== null && typeof fields === 'object' && !Array.isArray(fields) ? fields as Record<string, string> : {}
+    this.fields = fields !== null && typeof fields === 'object' && !Array.isArray(fields)
+      ? Object.fromEntries(Object.entries(fields as Record<string, { message: string }>).map(([path, error]) => [path, error.message]))
+      : {}
   }
 
   /** The excess a refusal for going over the estimate names, or null for any other refusal. */

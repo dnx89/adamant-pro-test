@@ -40,7 +40,7 @@ final class ExceptionListenerTest extends TestCase
 
         self::assertSame(422, $status);
         self::assertSame(
-            ['validation_failed', 'Дію не виконано — перевірте позначені поля.', ['quantiy' => 'Невідоме поле.']],
+            ['validation_failed', 'Дію не виконано — перевірте позначені поля.', ['quantiy' => ['message' => 'Невідоме поле.']]],
             [$body['error']['code'], $body['error']['message'], $body['error']['details']['fields']],
         );
     }

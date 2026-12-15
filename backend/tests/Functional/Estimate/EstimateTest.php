@@ -25,7 +25,7 @@ final class EstimateTest extends DatabaseTestCase
 
         self::assertResponseStatusCodeSame(409);
         self::assertSame('price_not_positive', $refusal['error']['code']);
-        self::assertSame(['price' => 'Ціна має бути більшою за 0.'], $refusal['error']['details']['fields']);
+        self::assertSame(['price' => ['message' => 'Ціна має бути більшою за 0.', 'code' => 'price_not_positive', 'value' => '0']], $refusal['error']['details']['fields']);
         self::assertSame('16.8700', $this->estimateLine(3)['price']);
     }
 
@@ -42,7 +42,7 @@ final class EstimateTest extends DatabaseTestCase
         $refusal = $this->sendJson('PATCH', sprintf('/api/estimate-lines/%d', $this->lineId(3)), ['price' => '18.00551']);
 
         self::assertResponseStatusCodeSame(409);
-        self::assertSame('Ціна може мати не більше чотирьох знаків після коми.', $refusal['error']['details']['fields']['price'] ?? null);
+        self::assertSame('Ціна може мати не більше чотирьох знаків після коми.', $refusal['error']['details']['fields']['price']['message'] ?? null);
     }
 
     public function testAddedLineTakesTheNextNumber(): void
@@ -79,7 +79,7 @@ final class EstimateTest extends DatabaseTestCase
         $refusal = $this->sendJson('PATCH', sprintf('/api/estimate-lines/%d/name', $this->lineId(3)), ['name' => '']);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('Вкажіть назву роботи.', $refusal['error']['details']['fields']['name'] ?? null);
+        self::assertSame('Вкажіть назву роботи.', $refusal['error']['details']['fields']['name']['message'] ?? null);
     }
 
     public function testDeletedLineLeavesTheEstimateAndItsNumberIsNotReused(): void
