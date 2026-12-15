@@ -83,3 +83,14 @@ export interface Act {
   vatRate: string
   lines: ActLine[]
 }
+
+export interface Upload {
+  id: number
+  uploadedAt: string
+  fileName: string
+  newCount: number
+  knownCount: number
+  conflictCount: number
+  conflictIds: string[]
+  rejectionReason: string | null
+}

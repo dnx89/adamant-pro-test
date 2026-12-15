@@ -59,6 +59,8 @@ final class ViolationMessages
         'work_details_locked_by_act' => 'Роботу вже взяли в акт — назву й одиницю змінити не можна.',
         'work_below_taken' => 'Акти вже взяли {taken} {unit} — менше не можна.',
         'work_rejection_taken' => 'Акти вже взяли {taken} {unit} — роботу не можна відхилити.',
+        'file_missing' => 'Файл не передано або він не завантажився.',
+        'file_rejected' => 'Файл відхилено: {reason}.',
         'over_estimate_confirmation_required' => 'Понад кошторис на {excess} {unit} (рядок {lineNumber}). Щоб зберегти, підтвердіть перевищення ще раз.',
     ];
 

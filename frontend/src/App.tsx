@@ -3,6 +3,7 @@ import { ActCreatePage } from './pages/ActCreatePage'
 import { ActPage } from './pages/ActPage'
 import { ActsPage } from './pages/ActsPage'
 import { EstimatePage } from './pages/EstimatePage'
+import { UploadsPage } from './pages/UploadsPage'
 import { WorksPage } from './pages/WorksPage'
 
 export default function App() {
@@ -12,6 +13,7 @@ export default function App() {
         <NavLink to="/estimate">Кошторис</NavLink>
         <NavLink to="/works">Роботи</NavLink>
         <NavLink to="/acts">Акти</NavLink>
+        <NavLink to="/uploads">Завантаження</NavLink>
       </nav>
       <main>
         <Routes>
@@ -21,6 +23,7 @@ export default function App() {
           <Route path="/acts" element={<ActsPage />} />
           <Route path="/acts/new" element={<ActCreatePage />} />
           <Route path="/acts/:id" element={<ActPage />} />
+          <Route path="/uploads" element={<UploadsPage />} />
         </Routes>
       </main>
     </>

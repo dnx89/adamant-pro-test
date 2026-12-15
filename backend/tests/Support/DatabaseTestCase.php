@@ -7,14 +7,17 @@ namespace App\Tests\Support;
 use App\Dto\Result\Act\ActTotalsLine;
 use App\Service\Act\ActTotalsCalculator;
 use App\Service\Estimate\EstimateLoader;
+use App\Service\Team\TeamLoader;
 use Brick\Math\BigDecimal;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
- * Starts every test on an empty test database. Tables are truncated rather than rolled back, so
- * rows committed by other processes are cleared too. It also sends JSON requests to the API,
+ * Starts every test on an empty test database with the estimate and the chat team loaded. Tables are
+ * truncated rather than rolled back, so rows committed by other processes are cleared too. It also
+ * sends JSON requests and chat files to the API,
  * finds an estimate line by its number, adds works, reads them back, creates acts from them and
  * saves act drafts with the sums the draft form would show.
  */
@@ -49,12 +52,47 @@ abstract class DatabaseTestCase extends WebTestCase
         }
 
         $this->loadEstimate();
+        $this->loadTeam();
     }
 
     protected function loadEstimate(): void
     {
         static::getContainer()->get(EstimateLoader::class)->load((string) file_get_contents('/data/koshtorys.json'));
         static::getContainer()->get('doctrine')->getManager()->clear();
+    }
+
+    protected function loadTeam(): void
+    {
+        static::getContainer()->get(TeamLoader::class)->load((string) file_get_contents('/data/komanda.json'));
+        static::getContainer()->get('doctrine')->getManager()->clear();
+    }
+
+    /**
+     * Uploads a copy of the file, so the original survives the upload moving it.
+     *
+     * @return array<mixed>
+     */
+    protected function uploadFile(string $path, ?string $fileName = null): array
+    {
+        $copy = (string) tempnam(sys_get_temp_dir(), 'upload');
+        copy($path, $copy);
+        $file = new UploadedFile($copy, $fileName ?? basename($path), 'application/json', null, true);
+        $this->client->request('POST', '/api/uploads', [], ['file' => $file]);
+
+        return $this->responseJson();
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    protected function uploadSampleMessages(): array
+    {
+        return $this->uploadFile('/data/povidomlennya.json');
+    }
+
+    protected function fixture(string $relativePath): string
+    {
+        return dirname(__DIR__) . '/Fixtures/' . $relativePath;
     }
 
     protected function connection(): Connection
