@@ -23,7 +23,7 @@ function PriceCell({ line, onDone }: { line: EstimateLine; onDone: () => unknown
           <button type="button" onClick={() => { setEditing(false); action.cancel() }}>×</button>
         </>
       ) : (
-        <>{formatPrice(line.price)} <button type="button" onClick={() => setEditing(true)}>Змінити</button></>
+        <>{formatPrice(line.price)} <button type="button" onClick={() => { setPrice(formatPriceNumber(line.price)); setEditing(true) }}>Змінити</button></>
       )}
       <ActionFeedback action={action} shown={editing ? ['price'] : []} />
     </td>
@@ -45,7 +45,7 @@ function NameCell({ line, onDone }: { line: EstimateLine; onDone: () => unknown 
           <button type="button" onClick={() => { setEditing(false); action.cancel() }}>×</button>
         </>
       ) : (
-        <>{line.name} <button type="button" onClick={() => setEditing(true)}>Змінити</button></>
+        <>{line.name} <button type="button" onClick={() => { setName(line.name); setEditing(true) }}>Змінити</button></>
       )}
       <ActionFeedback action={action} shown={editing ? ['name'] : []} />
     </td>

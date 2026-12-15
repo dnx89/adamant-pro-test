@@ -39,6 +39,14 @@ function WorkRow({ work, lines, onDone, chosen, onChoose }: RowProps) {
     performedAt: dateTimeInput(performedAt),
     ...(excess !== undefined ? { overEstimateConfirmed: excess } : {}),
   }))
+  // the fields are filled from the row on every opening, so what was typed before a cancel is gone
+  const startEditing = () => {
+    setLineId(String(work.estimateLineId))
+    setDetails({ ...emptySubject, name: work.name, unit: work.unit, price: work.price ?? '' })
+    setQuantity(work.quantity)
+    setPerformedAt(localDateTimeInput(new Date(work.performedAt)))
+    setEditing(true)
+  }
   const reject = () => action.run(() => api.post(`/api/works/${work.id}/reject`))
   const restore = () => action.run((excess) => api.post(`/api/works/${work.id}/restore`, { overEstimateConfirmed: excess ?? null }))
 
@@ -72,7 +80,7 @@ function WorkRow({ work, lines, onDone, chosen, onChoose }: RowProps) {
           </>
         ) : (
           <>
-            <button type="button" onClick={() => setEditing(true)}>Виправити</button>
+            <button type="button" onClick={startEditing}>Виправити</button>
             <button type="button" disabled={action.busy} onClick={() => void reject()}>Відхилити</button>
           </>
         )}
