@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\Act;
 use App\Entity\ActWork;
 use App\Enum\ActStatus;
 use Brick\Math\BigDecimal;
@@ -36,24 +37,33 @@ final class ActWorkRepository extends ServiceEntityRepository
     }
 
     /**
-     * A subquery giving, per work, the quantity acts holding volume took from it: rows
-     * (work_id, taken). The caller binds :holding to ActStatus::holdingVolumeValues().
+     * @return list<ActWork>
      */
-    public static function takenByWorkSql(): string
+    public function findByAct(Act $act): array
+    {
+        return $this->findBy(['act' => $act], ['id' => 'ASC']);
+    }
+
+    /**
+     * A subquery giving, per work, the quantity acts holding volume took from it: rows
+     * (work_id, taken). The caller binds :holding to ActStatus::holdingVolumeValues(), and with
+     * $exceptAct also :except to the id of the act left out.
+     */
+    public static function takenByWorkSql(bool $exceptAct = false): string
     {
         return 'SELECT aw.work_id, SUM(aw.quantity) AS taken
                 FROM act_work aw JOIN act a ON a.id = aw.act_id
-                WHERE a.status IN (:holding)
+                WHERE a.status IN (:holding)' . ($exceptAct ? ' AND aw.act_id <> :except' : '') . '
                 GROUP BY aw.work_id';
     }
 
     /**
-     * How much acts that hold volume took from each work.
+     * How much acts that hold volume took from each work, leaving out one act when given.
      *
      * @param list<int> $workIds
      * @return array<int, BigDecimal> by work id, zero for works nothing took from
      */
-    public function takenByWorkIds(array $workIds): array
+    public function takenByWorkIds(array $workIds, ?int $exceptActId = null): array
     {
         $taken = array_fill_keys($workIds, BigDecimal::zero());
         if ($workIds === []) {
@@ -61,8 +71,8 @@ final class ActWorkRepository extends ServiceEntityRepository
         }
 
         $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
-            'SELECT t.work_id, t.taken AS quantity FROM (' . self::takenByWorkSql() . ') t WHERE t.work_id IN (:works)',
-            ['works' => $workIds, 'holding' => ActStatus::holdingVolumeValues()],
+            'SELECT t.work_id, t.taken AS quantity FROM (' . self::takenByWorkSql(true) . ') t WHERE t.work_id IN (:works)',
+            ['works' => $workIds, 'holding' => ActStatus::holdingVolumeValues(), 'except' => $exceptActId ?? 0],
             ['works' => ArrayParameterType::INTEGER, 'holding' => ArrayParameterType::STRING],
         );
         foreach ($rows as $row) {

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use App\Dto\Result\Act\ActTotalsLine;
+use App\Service\Act\ActTotalsCalculator;
 use App\Service\Estimate\EstimateLoader;
+use Brick\Math\BigDecimal;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -12,7 +15,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 /**
  * Starts every test on an empty test database. Tables are truncated rather than rolled back, so
  * rows committed by other processes are cleared too. It also sends JSON requests to the API,
- * finds an estimate line by its number, adds works, reads them back and creates acts from them.
+ * finds an estimate line by its number, adds works, reads them back, creates acts from them and
+ * saves act drafts with the sums the draft form would show.
  */
 abstract class DatabaseTestCase extends WebTestCase
 {
@@ -171,5 +175,83 @@ abstract class DatabaseTestCase extends WebTestCase
         self::assertResponseStatusCodeSame(201);
 
         return $result['actId'];
+    }
+
+    /**
+     * Saves the draft with these quantities and the sums the draft form would show for them.
+     *
+     * @param array<int, string> $quantities by work id
+     * @return array<mixed>
+     */
+    protected function saveDraft(int $actId, array $quantities, ?string $periodFrom = null, ?string $periodTo = null): array
+    {
+        $act = $this->getJson(sprintf('/api/acts/%d', $actId));
+        $items = [];
+        foreach ($quantities as $workId => $quantity) {
+            $items[] = ['workId' => $workId, 'quantity' => $quantity];
+        }
+
+        return $this->sendJson('PUT', sprintf('/api/acts/%d', $actId), [
+            'periodFrom' => $periodFrom ?? $act['periodFrom'],
+            'periodTo' => $periodTo ?? $act['periodTo'],
+            'items' => $items,
+            'totals' => $this->draftTotals($actId, $quantities),
+        ]);
+    }
+
+    /**
+     * The sums the draft form shows for these quantities: a work already in the act keeps the price
+     * of its act line, a new one takes the current price of its estimate line, and an additional
+     * work is a line of its own at its own price.
+     *
+     * @param array<int, string> $quantities by work id
+     * @return array{lines: list<array<string, int|string>>, sumWithoutVat: string, vat: string, total: string}
+     */
+    protected function draftTotals(int $actId, array $quantities): array
+    {
+        $act = $this->getJson(sprintf('/api/acts/%d', $actId));
+        $placed = [];
+        foreach ($act['lines'] as $line) {
+            foreach ($line['works'] as $work) {
+                $placed[$work['workId']] = [$line['estimateLineId'], $line['price']];
+            }
+        }
+        $prices = array_column($this->getJson('/api/estimate'), 'price', 'id');
+        $works = array_column($this->getJson('/api/works'), null, 'id');
+
+        $lines = [];
+        foreach ($quantities as $workId => $quantity) {
+            if (BigDecimal::of($quantity)->isZero()) {
+                continue;
+            }
+            if ($works[$workId]['estimateLineId'] === null) {
+                $lines['work ' . $workId] = ['additionalWorkId' => $workId, 'price' => $placed[$workId][1] ?? $works[$workId]['price'], 'quantity' => BigDecimal::of($quantity)];
+                continue;
+            }
+            [$lineId, $price] = $placed[$workId] ?? [$works[$workId]['estimateLineId'], $prices[$works[$workId]['estimateLineId']]];
+            $key = $lineId . '@' . $price;
+            $lines[$key] ??= ['estimateLineId' => $lineId, 'price' => $price, 'quantity' => BigDecimal::zero()];
+            $lines[$key]['quantity'] = $lines[$key]['quantity']->plus($quantity);
+        }
+        $totals = (new ActTotalsCalculator())->calculate(array_map(
+            static fn (array $line): ActTotalsLine => new ActTotalsLine($line['quantity'], BigDecimal::of($line['price'])),
+            array_values($lines),
+        ));
+
+        $shown = [];
+        foreach (array_values($lines) as $index => $line) {
+            $shown[] = [
+                ...(isset($line['additionalWorkId']) ? ['additionalWorkId' => $line['additionalWorkId']] : ['estimateLineId' => $line['estimateLineId']]),
+                'price' => $line['price'],
+                'sum' => $totals->lineSums[$index]->toString(),
+            ];
+        }
+
+        return [
+            'lines' => $shown,
+            'sumWithoutVat' => $totals->sumWithoutVat->toString(),
+            'vat' => $totals->vat->toString(),
+            'total' => $totals->total->toString(),
+        ];
     }
 }

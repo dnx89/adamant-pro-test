@@ -22,6 +22,12 @@ final class WorkController extends AbstractController
         return $this->json($works->list());
     }
 
+    #[Route('/api/works/selectable', methods: ['GET'])]
+    public function listSelectable(WorkService $works): JsonResponse
+    {
+        return $this->json($works->listSelectable());
+    }
+
     #[Route('/api/works', methods: ['POST'])]
     public function addWork(
         WorkService $works,

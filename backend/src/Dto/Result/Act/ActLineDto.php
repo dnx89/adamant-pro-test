@@ -19,7 +19,6 @@ final class ActLineDto
         public readonly string $unit,
         public readonly string $quantity,
         public readonly string $price,
-        public readonly string $sum,
         public readonly array $works,
     ) {
     }

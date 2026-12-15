@@ -50,7 +50,17 @@ final class ViolationMessages
         'work_not_rejected' => 'Робота не відхилена — повертати нічого.',
         'act_not_found' => 'Акт не знайдено.',
         'taken_above_free' => 'Вільно лише {free} {unit} — більше взяти в акт не можна.',
+        'act_not_editable' => 'Акт № {number} має статус «{statusLabel}» — змінювати його не можна.',
+        'totals_price_changed' => 'Ціна рядка змінилась — оновіть сторінку.',
+        'totals_sum_differs' => 'На сервері {sum} грн — оновіть сторінку.',
         'over_estimate_confirmation_required' => 'Понад кошторис на {excess} {unit} (рядок {lineNumber}). Щоб зберегти, підтвердіть перевищення ще раз.',
+    ];
+
+    private const ACT_STATUSES = [
+        'draft' => 'Чернетка',
+        'sent' => 'Відправлено замовнику',
+        'approved' => 'Узгоджено із замовником',
+        'cancelled' => 'Скасовано',
     ];
 
     /**
@@ -61,6 +71,9 @@ final class ViolationMessages
         $template = self::MESSAGES[$code] ?? 'Дію відхилено.';
 
         $replacements = [];
+        if (is_string($parameters['status'] ?? null)) {
+            $replacements['{statusLabel}'] = self::ACT_STATUSES[$parameters['status']] ?? $parameters['status'];
+        }
         foreach ($parameters as $name => $value) {
             if (is_array($value)) {
                 $replacements['{' . $name . '}'] = implode(', ', array_filter($value, 'is_scalar'));
@@ -73,12 +86,12 @@ final class ViolationMessages
     }
 
     /**
-     * A parameter's value as the refusal text shows it: the excess and the free amount with a
+     * A parameter's value as the refusal text shows it: the excess, the free amount and a sum with a
      * decimal comma.
      */
     private static function scalar(string $name, string|int|float|bool $value): string
     {
-        return in_array($name, ['excess', 'free'], true) ? self::decimal((string) $value) : (string) $value;
+        return in_array($name, ['excess', 'free', 'sum'], true) ? self::decimal((string) $value) : (string) $value;
     }
 
     private static function decimal(string $value): string

@@ -17,9 +17,6 @@ final class ActDetailsDto
         public readonly string $status,
         public readonly string $vatRate,
         public readonly array $lines,
-        public readonly string $sumWithoutVat,
-        public readonly string $vat,
-        public readonly string $total,
     ) {
     }
 }

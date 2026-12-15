@@ -6,8 +6,11 @@ namespace App\Repository;
 
 use App\Dto\Result\Act\ActTotalsLine;
 use App\Entity\Act;
+use App\Enum\ActStatus;
 use Brick\Math\BigDecimal;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\LockMode;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -18,6 +21,14 @@ final class ActRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Act::class);
+    }
+
+    /**
+     * The act, locked until the transaction ends; null when there is no such act.
+     */
+    public function findForUpdate(int $id): ?Act
+    {
+        return $this->find($id, LockMode::PESSIMISTIC_WRITE);
     }
 
     /**
@@ -77,13 +88,16 @@ final class ActRepository extends ServiceEntityRepository
 
         $rows = $connection->fetchAllAssociative(
             'SELECT aw.work_id, aw.quantity, aw.price, w.estimate_line_id, e.number,
-                    COALESCE(e.name, w.name) AS name, COALESCE(e.unit, w.unit) AS unit, w.comment, w.performed_at, w.status
+                    COALESCE(e.name, w.name) AS name, COALESCE(e.unit, w.unit) AS unit, w.comment, w.performed_at, w.status,
+                    w.quantity AS work_quantity, COALESCE(o.taken, 0) AS taken_by_others
              FROM act_work aw
              JOIN work w ON w.id = aw.work_id
              LEFT JOIN estimate_line e ON e.id = w.estimate_line_id
-             WHERE aw.act_id = ?
+             LEFT JOIN (' . ActWorkRepository::takenByWorkSql(true) . ') o ON o.work_id = aw.work_id
+             WHERE aw.act_id = :act
              ORDER BY e.number NULLS LAST, name, aw.price, w.id',
-            [$id],
+            ['act' => $id, 'except' => $id, 'holding' => ActStatus::holdingVolumeValues()],
+            ['holding' => ArrayParameterType::STRING],
         );
 
         return ['act' => $act, 'works' => $rows];

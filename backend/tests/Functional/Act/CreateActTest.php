@@ -13,17 +13,19 @@ final class CreateActTest extends DatabaseTestCase
         $first = $this->addWork(3, '35');
         $second = $this->addWork(3, '65');
 
-        $act = $this->getJson(sprintf('/api/acts/%d', $this->createAct([$first, $second])));
+        $actId = $this->createAct([$first, $second]);
+        $act = $this->getJson(sprintf('/api/acts/%d', $actId));
 
         self::assertSame([1, 'draft', '2026-12-01', '2026-12-07'], [$act['number'], $act['status'], $act['periodFrom'], $act['periodTo']]);
         self::assertCount(1, $act['lines']);
         $line = $act['lines'][0];
-        self::assertSame([3, 'м', '100.00', '16.8700', '1687.00'], [$line['estimateLineNumber'], $line['unit'], $line['quantity'], $line['price'], $line['sum']]);
+        self::assertSame([3, 'м', '100.00', '16.8700'], [$line['estimateLineNumber'], $line['unit'], $line['quantity'], $line['price']]);
         self::assertSame(
             [[$first, '35.00', '2026-12-01T07:00:00+00:00'], [$second, '65.00', '2026-12-01T07:00:00+00:00']],
             array_map(static fn (array $work): array => [$work['workId'], $work['quantity'], $work['performedAt']], $line['works']),
         );
-        self::assertSame(['1687.00', '337.40', '2024.40'], [$act['sumWithoutVat'], $act['vat'], $act['total']]);
+        $listed = array_column($this->getJson('/api/acts'), null, 'id')[$actId];
+        self::assertSame(['1687.00', '337.40', '2024.40'], [$listed['sumWithoutVat'], $listed['vat'], $listed['total']]);
 
         self::assertSame(['35.00', '0.00'], [$this->work($first)['inActs'], $this->work($first)['free']]);
         $estimateLine = $this->estimateLine(3);
@@ -98,8 +100,9 @@ final class CreateActTest extends DatabaseTestCase
         $this->sendJson('PATCH', sprintf('/api/estimate-lines/%d', $this->lineId(3)), ['price' => '18.00']);
         $secondAct = $this->createAct([$this->addWork(3, '10')]);
 
-        self::assertSame(['16.8700', '590.45'], [$this->getJson(sprintf('/api/acts/%d', $firstAct))['lines'][0]['price'], $this->getJson(sprintf('/api/acts/%d', $firstAct))['sumWithoutVat']]);
-        self::assertSame(['18.0000', '180.00'], [$this->getJson(sprintf('/api/acts/%d', $secondAct))['lines'][0]['price'], $this->getJson(sprintf('/api/acts/%d', $secondAct))['sumWithoutVat']]);
+        $listed = array_column($this->getJson('/api/acts'), null, 'id');
+        self::assertSame(['16.8700', '590.45'], [$this->getJson(sprintf('/api/acts/%d', $firstAct))['lines'][0]['price'], $listed[$firstAct]['sumWithoutVat']]);
+        self::assertSame(['18.0000', '180.00'], [$this->getJson(sprintf('/api/acts/%d', $secondAct))['lines'][0]['price'], $listed[$secondAct]['sumWithoutVat']]);
     }
 
     public function testEachAdditionalWorkIsALineOfItsOwn(): void
@@ -107,13 +110,15 @@ final class CreateActTest extends DatabaseTestCase
         $first = $this->addAdditionalWork('Монтаж датчика руху', 'шт', '150', '3');
         $second = $this->addAdditionalWork('Монтаж датчика руху', 'шт', '150', '2');
 
-        $act = $this->getJson(sprintf('/api/acts/%d', $this->createAct([$first, $second])));
+        $actId = $this->createAct([$first, $second]);
+        $act = $this->getJson(sprintf('/api/acts/%d', $actId));
 
         self::assertSame(
-            [[null, 'Монтаж датчика руху', 'шт', '3.00', '150.0000', '450.00'], [null, 'Монтаж датчика руху', 'шт', '2.00', '150.0000', '300.00']],
-            array_map(static fn (array $line): array => [$line['estimateLineNumber'], $line['name'], $line['unit'], $line['quantity'], $line['price'], $line['sum']], $act['lines']),
+            [[null, 'Монтаж датчика руху', 'шт', '3.00', '150.0000'], [null, 'Монтаж датчика руху', 'шт', '2.00', '150.0000']],
+            array_map(static fn (array $line): array => [$line['estimateLineNumber'], $line['name'], $line['unit'], $line['quantity'], $line['price']], $act['lines']),
         );
-        self::assertSame(['750.00', '150.00', '900.00'], [$act['sumWithoutVat'], $act['vat'], $act['total']]);
+        $listed = array_column($this->getJson('/api/acts'), null, 'id')[$actId];
+        self::assertSame(['750.00', '150.00', '900.00'], [$listed['sumWithoutVat'], $listed['vat'], $listed['total']]);
     }
 
     public function testUnknownWorksAreRefusedTogether(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Dto\Result\Work\SelectableWorkDto;
 use App\Dto\Result\Work\WorkDto;
 use App\Entity\Work;
 use App\Enum\ActStatus;
@@ -99,5 +100,39 @@ final class WorkRepository extends ServiceEntityRepository
                 $rejected,
             );
         }, $rows);
+    }
+
+    /**
+     * Works that can still be added to an act, by estimate line number, additional works after them
+     * by name.
+     *
+     * @return list<SelectableWorkDto>
+     */
+    public function findSelectableDtoList(): array
+    {
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
+            'SELECT w.id, w.estimate_line_id, l.number, COALESCE(l.name, w.name) AS name, COALESCE(l.unit, w.unit) AS unit,
+                    COALESCE(l.price, w.price) AS price, (w.quantity - COALESCE(t.taken, 0))::numeric(12, 2) AS free,
+                    w.comment, w.performed_at
+             FROM work w
+             LEFT JOIN estimate_line l ON l.id = w.estimate_line_id
+             LEFT JOIN (' . ActWorkRepository::takenByWorkSql() . ') t ON t.work_id = w.id
+             WHERE w.status = :confirmed AND w.quantity > COALESCE(t.taken, 0)
+             ORDER BY l.number NULLS LAST, name, w.id',
+            ['confirmed' => WorkStatus::Confirmed->value, 'holding' => ActStatus::holdingVolumeValues()],
+            ['holding' => ArrayParameterType::STRING],
+        );
+
+        return array_map(static fn (array $row): SelectableWorkDto => new SelectableWorkDto(
+            (int) $row['id'],
+            $row['estimate_line_id'] !== null ? (int) $row['estimate_line_id'] : null,
+            $row['number'] !== null ? (int) $row['number'] : null,
+            (string) $row['name'],
+            (string) $row['unit'],
+            (string) $row['price'],
+            (string) $row['free'],
+            $row['comment'],
+            (new \DateTimeImmutable((string) $row['performed_at']))->format(\DateTimeInterface::ATOM),
+        ), $rows);
     }
 }

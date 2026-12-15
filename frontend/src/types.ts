@@ -28,6 +28,19 @@ export interface Work {
   rejected: boolean
 }
 
+/** A work that can still be added to an act, with the price it would enter the act at. */
+export interface SelectableWork {
+  id: number
+  estimateLineId: number | null
+  estimateLineNumber: number | null
+  name: string
+  unit: string
+  price: string
+  free: string
+  comment: string | null
+  performedAt: string
+}
+
 export type ActStatus = 'draft' | 'sent' | 'approved' | 'cancelled'
 
 export interface ActSummary {
@@ -44,6 +57,7 @@ export interface ActSummary {
 export interface ActWork {
   workId: number
   quantity: string
+  maxQuantity: string
   comment: string | null
   performedAt: string
   workRejected: boolean
@@ -57,7 +71,6 @@ export interface ActLine {
   unit: string
   quantity: string
   price: string
-  sum: string
   works: ActWork[]
 }
 
@@ -69,7 +82,4 @@ export interface Act {
   status: ActStatus
   vatRate: string
   lines: ActLine[]
-  sumWithoutVat: string
-  vat: string
-  total: string
 }

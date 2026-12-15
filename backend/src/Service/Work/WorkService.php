@@ -7,6 +7,7 @@ namespace App\Service\Work;
 use App\Dto\Request\Work\ChangeWorkDto;
 use App\Dto\Request\Work\RestoreWorkDto;
 use App\Dto\Request\Work\AddWorkDto;
+use App\Dto\Result\Work\SelectableWorkDto;
 use App\Dto\Result\Work\WorkDto;
 use App\Dto\Result\Work\WorkSubjectDto;
 use App\Entity\EstimateLine;
@@ -43,6 +44,16 @@ final class WorkService
     public function list(): array
     {
         return $this->works->findDtoList();
+    }
+
+    /**
+     * Works that can still be added to an act, with the price each would enter it at.
+     *
+     * @return list<SelectableWorkDto>
+     */
+    public function listSelectable(): array
+    {
+        return $this->works->findSelectableDtoList();
     }
 
     public function addWork(AddWorkDto $input): int
