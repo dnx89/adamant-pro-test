@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Dto\Request\Act;
 
+use Brick\Math\BigDecimal;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -45,19 +46,29 @@ final class SaveDraftDto
     }
 
     /**
-     * A work may appear only once in the draft.
+     * A work may appear only once, and at least one work gives the act more than 0.
      */
     #[Assert\Callback]
     public function validateItems(ExecutionContextInterface $context): void
     {
         $workIds = [];
+        $takesSomething = false;
         foreach ($this->items as $item) {
-            if ($item instanceof DraftItemDto && $item->workId !== null) {
+            if (!$item instanceof DraftItemDto) {
+                continue;
+            }
+            if ($item->workId !== null) {
                 $workIds[] = $item->workId;
+            }
+            if ($item->quantity !== null && preg_match('/^\d+(\.\d+)?$/', $item->quantity) === 1 && BigDecimal::of($item->quantity)->isPositive()) {
+                $takesSomething = true;
             }
         }
         if (count($workIds) !== count(array_unique($workIds))) {
             $context->buildViolation('Одна робота вказана в акті двічі.')->atPath('items')->addViolation();
+        }
+        if (!$takesSomething) {
+            $context->buildViolation('Оберіть хоча б одну роботу.')->atPath('items')->addViolation();
         }
     }
 }

@@ -178,6 +178,16 @@ abstract class DatabaseTestCase extends WebTestCase
     }
 
     /**
+     * Sends, approves or cancels an act.
+     *
+     * @return array<mixed>
+     */
+    protected function actAction(int $actId, string $action): array
+    {
+        return $this->sendJson('POST', sprintf('/api/acts/%d/%s', $actId, $action));
+    }
+
+    /**
      * Saves the draft with these quantities and the sums the draft form would show for them.
      *
      * @param array<int, string> $quantities by work id

@@ -144,6 +144,13 @@ export function ActPage() {
     },
   }))
   const setQuantity = (workId: number, quantity: string) => setForm({ ...form, quantities: { ...form.quantities, [workId]: quantity } })
+  const dirty = JSON.stringify(form) !== JSON.stringify(draftOf(data))
+  const changeStatus = (step: 'send' | 'approve' | 'cancel') => action.run(() => api.post(`/api/acts/${data.id}/${step}`))
+  const cancel = () => {
+    if (window.confirm(`Скасувати акт № ${data.number}? Скасований акт не відновлюється.`)) {
+      void changeStatus('cancel')
+    }
+  }
 
   const inAct = new Set(Object.keys(form.quantities).map(Number))
   const addable = (selectable.data ?? []).filter((work) => !inAct.has(work.id))
@@ -217,6 +224,18 @@ export function ActPage() {
           </select>{' '}
           <button type="button" disabled={toAdd === ''} onClick={addWork}>Додати роботу</button>{' '}
           <button type="button" disabled={action.busy || !readable} onClick={() => void save()}>Зберегти</button>
+        </div>
+      )}
+      {(data.status === 'draft' || data.status === 'sent') && (
+        <div className="form">
+          {data.status === 'draft' && (
+            <button type="button" disabled={action.busy || dirty} onClick={() => void changeStatus('send')}>Відправити замовнику</button>
+          )}
+          {data.status === 'sent' && (
+            <button type="button" disabled={action.busy} onClick={() => void changeStatus('approve')}>Узгодити із замовником</button>
+          )}{' '}
+          <button type="button" disabled={action.busy} onClick={cancel}>Скасувати акт</button>
+          {data.status === 'draft' && dirty && <span className="note"> Збережіть зміни, щоб відправити акт.</span>}
         </div>
       )}
       <ActionFeedback action={action} shown={shownPaths} />

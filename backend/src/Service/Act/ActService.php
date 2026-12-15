@@ -177,8 +177,7 @@ final class ActService
     public function saveDraft(int $actId, SaveDraftDto $input): void
     {
         $this->entityManager->wrapInTransaction(function () use ($actId, $input): void {
-            $act = $this->acts->findForUpdate($actId)
-                ?? throw new BusinessRuleViolation('act_not_found', ['actId' => $actId], status: 404);
+            $act = $this->lockedAct($actId);
             if ($act->getStatus() !== ActStatus::Draft) {
                 throw new BusinessRuleViolation('act_not_editable', ['number' => $act->getNumber(), 'status' => $act->getStatus()->value]);
             }
@@ -242,6 +241,57 @@ final class ActService
             }
             $this->entityManager->flush();
         });
+    }
+
+    /**
+     * Sends a draft to the customer; only the status changes.
+     */
+    public function send(int $actId): void
+    {
+        $this->entityManager->wrapInTransaction(function () use ($actId): void {
+            $act = $this->lockedAct($actId);
+            if ($act->getStatus() !== ActStatus::Draft) {
+                throw new BusinessRuleViolation('act_not_editable', ['number' => $act->getNumber(), 'status' => $act->getStatus()->value]);
+            }
+            $act->send();
+            $this->entityManager->flush();
+        });
+    }
+
+    /**
+     * Records that the customer approved a sent act; an approved act never changes again.
+     */
+    public function approve(int $actId): void
+    {
+        $this->entityManager->wrapInTransaction(function () use ($actId): void {
+            $act = $this->lockedAct($actId);
+            if ($act->getStatus() !== ActStatus::Sent) {
+                throw new BusinessRuleViolation('act_not_sent', ['number' => $act->getNumber(), 'status' => $act->getStatus()->value]);
+            }
+            $act->approve();
+            $this->entityManager->flush();
+        });
+    }
+
+    /**
+     * Cancels a draft or a sent act; its volume is free again once the status changes.
+     */
+    public function cancel(int $actId): void
+    {
+        $this->entityManager->wrapInTransaction(function () use ($actId): void {
+            $act = $this->lockedAct($actId);
+            if ($act->getStatus() !== ActStatus::Draft && $act->getStatus() !== ActStatus::Sent) {
+                throw new BusinessRuleViolation('act_not_cancellable', ['number' => $act->getNumber(), 'status' => $act->getStatus()->value]);
+            }
+            $act->cancel();
+            $this->entityManager->flush();
+        });
+    }
+
+    private function lockedAct(int $actId): Act
+    {
+        return $this->acts->findForUpdate($actId)
+            ?? throw new BusinessRuleViolation('act_not_found', ['actId' => $actId], status: 404);
     }
 
     /**

@@ -220,6 +220,15 @@ final class EditDraftTest extends DatabaseTestCase
         self::assertSame('35.00', $this->work($this->work35)['free']);
     }
 
+    public function testDraftTakingNothingIsRefused(): void
+    {
+        $refusal = $this->saveDraft($this->actId, [$this->work35 => '0', $this->work150 => '0']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['message' => 'Оберіть хоча б одну роботу.'], $refusal['error']['details']['fields']['items']);
+        self::assertCount(2, $this->getJson(sprintf('/api/acts/%d', $this->actId))['lines'][0]['works']);
+    }
+
     /**
      * @param array<int, string> $quantities
      * @param array<string, mixed> $totals

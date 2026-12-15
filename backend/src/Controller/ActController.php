@@ -46,4 +46,28 @@ final class ActController extends AbstractController
 
         return $this->json(['actId' => $id]);
     }
+
+    #[Route('/api/acts/{id}/send', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function send(int $id, ActService $acts): JsonResponse
+    {
+        $acts->send($id);
+
+        return $this->json(['actId' => $id]);
+    }
+
+    #[Route('/api/acts/{id}/approve', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function approve(int $id, ActService $acts): JsonResponse
+    {
+        $acts->approve($id);
+
+        return $this->json(['actId' => $id]);
+    }
+
+    #[Route('/api/acts/{id}/cancel', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function cancel(int $id, ActService $acts): JsonResponse
+    {
+        $acts->cancel($id);
+
+        return $this->json(['actId' => $id]);
+    }
 }

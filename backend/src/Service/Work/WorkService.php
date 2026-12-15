@@ -14,6 +14,7 @@ use App\Entity\EstimateLine;
 use App\Entity\Work;
 use App\Enum\Unit;
 use App\Exception\BusinessRuleViolation;
+use App\Repository\ActWorkRepository;
 use App\Repository\EstimateLineRepository;
 use App\Repository\WorkRepository;
 use App\ValueObject\Money;
@@ -26,7 +27,9 @@ use Symfony\Component\Clock\ClockInterface;
 /**
  * Works the engineer adds, changes, rejects or brings back; a rejected work is kept and marked.
  * Each change runs in one transaction, locks the estimate line it adds quantity to before the work,
- * and raises a line above the estimate only with the excess confirmed.
+ * and raises a line above the estimate only with the excess confirmed. A work that acts holding
+ * volume took from keeps its estimate line, name and unit, is not rejected and does not go below
+ * what they took.
  */
 final class WorkService
 {
@@ -34,6 +37,7 @@ final class WorkService
         private readonly EntityManagerInterface $entityManager,
         private readonly EstimateLineRepository $lines,
         private readonly WorkRepository $works,
+        private readonly ActWorkRepository $actWorks,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -97,6 +101,7 @@ final class WorkService
                 throw new BusinessRuleViolation('work_rejected', ['workId' => $work->getId()]);
             }
             $quantity = BusinessRuleViolation::inField('quantity', static fn (): Quantity => Quantity::of((string) $input->quantity, $subject->unit));
+            $this->checkActsKeepTheWork($work, $subject, $quantity);
 
             if ($subject->line !== null) {
                 self::checkNotDeleted($subject->line);
@@ -118,6 +123,10 @@ final class WorkService
             $this->works->lockAll([$work]);
             if ($work->isRejected()) {
                 throw new BusinessRuleViolation('work_rejected', ['workId' => $work->getId()]);
+            }
+            $taken = $this->takenByActs($work);
+            if ($taken->isPositive()) {
+                throw new BusinessRuleViolation('work_rejection_taken', ['taken' => $taken->toScale(2)->toString(), 'unit' => $work->getUnit()->value]);
             }
 
             $work->reject($this->clock->now());
@@ -243,5 +252,33 @@ final class WorkService
         } catch (MathException) {
             return false;
         }
+    }
+
+    /**
+     * Refuses a change of a work that would alter what the acts holding it show: its estimate line,
+     * the name or unit of an additional work, or a quantity below what they took. Called after the
+     * work is locked.
+     */
+    private function checkActsKeepTheWork(Work $work, WorkSubjectDto $subject, Quantity $quantity): void
+    {
+        $taken = $this->takenByActs($work);
+        if (!$taken->isPositive()) {
+            return;
+        }
+        if ($subject->line !== $work->getEstimateLine()) {
+            throw new BusinessRuleViolation('work_line_locked_by_act', [], 'estimateLineId');
+        }
+        $current = $work->getSubject();
+        if ($subject->line === null && ($subject->name !== $current->name || $subject->unit !== $current->unit)) {
+            throw new BusinessRuleViolation('work_details_locked_by_act', [], 'name');
+        }
+        if ($quantity->value->isLessThan($taken)) {
+            throw new BusinessRuleViolation('work_below_taken', ['taken' => $taken->toScale(2)->toString(), 'unit' => $work->getUnit()->value], 'quantity');
+        }
+    }
+
+    private function takenByActs(Work $work): BigDecimal
+    {
+        return $this->actWorks->takenByWorkIds([$work->getId()])[$work->getId()];
     }
 }
