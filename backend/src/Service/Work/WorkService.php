@@ -59,7 +59,7 @@ final class WorkService
             }
 
             $comment = trim((string) $input->comment);
-            $work = new Work($subject, $quantity, $comment === '' ? null : $comment, $this->clock->now());
+            $work = new Work($subject, $quantity, $comment === '' ? null : $comment, new \DateTimeImmutable((string) $input->performedAt), $this->clock->now());
             $this->entityManager->persist($work);
             $this->entityManager->flush();
 
@@ -95,7 +95,7 @@ final class WorkService
                 $this->checkOverEstimate($subject->line, $increase, $input->overEstimateConfirmed);
             }
 
-            $work->change($subject, $quantity, $this->clock->now());
+            $work->change($subject, $quantity, new \DateTimeImmutable((string) $input->performedAt), $this->clock->now());
             $this->entityManager->flush();
         });
     }

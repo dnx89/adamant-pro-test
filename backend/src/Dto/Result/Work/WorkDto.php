@@ -7,7 +7,7 @@ namespace App\Dto\Result\Work;
 /**
  * A work for the works screen, with how much of it acts holding volume took and how much is free. A
  * rejected work has nothing free. An additional work has no estimate line and carries its own
- * price.
+ * price. The date and time it was done is in ISO 8601 with an offset.
  */
 final class WorkDto
 {
@@ -22,6 +22,7 @@ final class WorkDto
         public readonly string $inActs,
         public readonly string $free,
         public readonly ?string $comment,
+        public readonly string $performedAt,
         public readonly bool $rejected,
     ) {
     }

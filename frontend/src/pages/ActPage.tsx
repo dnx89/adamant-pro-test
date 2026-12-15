@@ -2,7 +2,7 @@ import { Fragment, useCallback } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { useLoad } from '../components/hooks'
-import { actStatusLabel, formatDate, formatMoney, formatPrice, formatQuantity } from '../format'
+import { actStatusLabel, formatDate, formatDateTime, formatMoney, formatPrice, formatQuantity } from '../format'
 import type { Act } from '../types'
 
 export function ActPage() {
@@ -41,7 +41,7 @@ export function ActPage() {
               {line.works.map((work) => (
                 <tr key={work.workId} className="note">
                   <td></td>
-                  <td colSpan={2}>робота #{work.workId}{work.comment && ` — ${work.comment}`}{work.workRejected && ' (відхилена)'}</td>
+                  <td colSpan={2}>робота #{work.workId}, {formatDateTime(work.performedAt)}{work.comment && ` — ${work.comment}`}{work.workRejected && ' (відхилена)'}</td>
                   <td className="num">{formatQuantity(work.quantity)}</td>
                   <td colSpan={2}></td>
                 </tr>

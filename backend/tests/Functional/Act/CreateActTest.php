@@ -19,7 +19,10 @@ final class CreateActTest extends DatabaseTestCase
         self::assertCount(1, $act['lines']);
         $line = $act['lines'][0];
         self::assertSame([3, 'м', '100.00', '16.8700', '1687.00'], [$line['estimateLineNumber'], $line['unit'], $line['quantity'], $line['price'], $line['sum']]);
-        self::assertSame([[$first, '35.00'], [$second, '65.00']], array_map(static fn (array $work): array => [$work['workId'], $work['quantity']], $line['works']));
+        self::assertSame(
+            [[$first, '35.00', '2026-12-01T07:00:00+00:00'], [$second, '65.00', '2026-12-01T07:00:00+00:00']],
+            array_map(static fn (array $work): array => [$work['workId'], $work['quantity'], $work['performedAt']], $line['works']),
+        );
         self::assertSame(['1687.00', '337.40', '2024.40'], [$act['sumWithoutVat'], $act['vat'], $act['total']]);
 
         self::assertSame(['35.00', '0.00'], [$this->work($first)['inActs'], $this->work($first)['free']]);

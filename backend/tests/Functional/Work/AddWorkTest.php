@@ -10,7 +10,7 @@ final class AddWorkTest extends DatabaseTestCase
 {
     public function testWorkOnAnEstimateLine(): void
     {
-        $result = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(11), 'quantity' => '7', 'comment' => 'повідомили телефоном']);
+        $result = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(11), 'quantity' => '7', 'performedAt' => self::PERFORMED_AT, 'comment' => 'повідомили телефоном']);
 
         self::assertResponseStatusCodeSame(201);
         $work = $this->work($result['workId']);
@@ -26,6 +26,27 @@ final class AddWorkTest extends DatabaseTestCase
         self::assertSame('1.00', $this->confirmedOnLine(8));
     }
 
+    public function testDateIsKeptAsTheSameMoment(): void
+    {
+        $workId = $this->addWork(8, '1');
+
+        self::assertSame('2026-12-01T07:00:00+00:00', $this->work($workId)['performedAt']);
+    }
+
+    public function testWorkNeedsADateWithAnOffset(): void
+    {
+        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(8), 'quantity' => '1', 'performedAt' => '2026-12-01T09:00']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['performedAt'], array_keys($refusal['error']['details']['fields']));
+
+        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(8), 'quantity' => '1']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Вкажіть дату й час роботи.', $refusal['error']['details']['fields']['performedAt']['message'] ?? null);
+        self::assertSame([], $this->getJson('/api/works'));
+    }
+
     public function testAdditionalWork(): void
     {
         $workId = $this->addAdditionalWork('Монтаж датчика руху', 'шт', '150.125', '3');
@@ -36,7 +57,7 @@ final class AddWorkTest extends DatabaseTestCase
 
     public function testAdditionalWorkNeedsItsPrice(): void
     {
-        $refusal = $this->sendJson('POST', '/api/works', ['name' => 'Монтаж датчика руху', 'unit' => 'шт', 'quantity' => '3']);
+        $refusal = $this->sendJson('POST', '/api/works', ['name' => 'Монтаж датчика руху', 'unit' => 'шт', 'quantity' => '3', 'performedAt' => self::PERFORMED_AT]);
 
         self::assertResponseStatusCodeSame(409);
         self::assertSame(['price'], array_keys($refusal['error']['details']['fields']));
@@ -45,7 +66,7 @@ final class AddWorkTest extends DatabaseTestCase
 
     public function testLineAndAdditionalDetailsTogetherAreRefused(): void
     {
-        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(8), 'name' => 'Щось', 'unit' => 'шт', 'price' => '10', 'quantity' => '1']);
+        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(8), 'name' => 'Щось', 'unit' => 'шт', 'price' => '10', 'quantity' => '1', 'performedAt' => self::PERFORMED_AT]);
 
         self::assertResponseStatusCodeSame(409);
         self::assertSame('line_or_additional_details', $refusal['error']['code']);
@@ -53,7 +74,7 @@ final class AddWorkTest extends DatabaseTestCase
 
     public function testFractionOfPiecesIsRefused(): void
     {
-        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(8), 'quantity' => '2.5']);
+        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(8), 'quantity' => '2.5', 'performedAt' => self::PERFORMED_AT]);
 
         self::assertResponseStatusCodeSame(409);
         self::assertSame('quantity_fraction_for_unit', $refusal['error']['code']);
@@ -61,7 +82,7 @@ final class AddWorkTest extends DatabaseTestCase
 
     public function testAboveTheEstimateNeedsTheExcess(): void
     {
-        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(9), 'quantity' => '2']);
+        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(9), 'quantity' => '2', 'performedAt' => self::PERFORMED_AT]);
 
         self::assertResponseStatusCodeSame(409);
         self::assertSame(['over_estimate_confirmation_required', '1.00'], [$refusal['error']['code'], $refusal['error']['details']['excess']]);
@@ -75,7 +96,7 @@ final class AddWorkTest extends DatabaseTestCase
 
     public function testAWrongExcessIsAskedAgain(): void
     {
-        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(9), 'quantity' => '3', 'overEstimateConfirmed' => '1']);
+        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(9), 'quantity' => '3', 'performedAt' => self::PERFORMED_AT, 'overEstimateConfirmed' => '1']);
 
         self::assertResponseStatusCodeSame(409);
         self::assertSame('2.00', $refusal['error']['details']['excess']);

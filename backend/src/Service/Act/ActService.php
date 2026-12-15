@@ -88,6 +88,7 @@ final class ActService
                 (int) $row['work_id'],
                 (string) $row['quantity'],
                 $row['comment'],
+                (new \DateTimeImmutable((string) $row['performed_at']))->format(\DateTimeInterface::ATOM),
                 $row['status'] === WorkStatus::Rejected->value,
             );
         }

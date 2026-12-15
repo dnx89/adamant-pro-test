@@ -1,3 +1,4 @@
+import { localDateTimeInput } from './api'
 import type { ActStatus, Work } from './types'
 
 const groups = new Intl.NumberFormat('uk-UA', { useGrouping: true, maximumFractionDigits: 0 })
@@ -46,6 +47,12 @@ export function workTitle(work: Pick<Work, 'estimateLineNumber' | 'name'>): stri
 export function formatDate(value: string): string {
   const [year, month, day] = value.slice(0, 10).split('-')
   return `${day}.${month}.${year}`
+}
+
+/** "2026-11-03T14:30:00+00:00" → "03.11.2026 16:30" in the browser's time zone. */
+export function formatDateTime(value: string): string {
+  const local = localDateTimeInput(new Date(value))
+  return `${formatDate(local)} ${local.slice(11)}`
 }
 
 export const actStatusLabel: Record<ActStatus, string> = {

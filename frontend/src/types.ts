@@ -23,6 +23,8 @@ export interface Work {
   inActs: string
   free: string
   comment: string | null
+  /** When the work was done, ISO 8601 with an offset. */
+  performedAt: string
   rejected: boolean
 }
 
@@ -43,6 +45,7 @@ export interface ActWork {
   workId: number
   quantity: string
   comment: string | null
+  performedAt: string
   workRejected: boolean
 }
 

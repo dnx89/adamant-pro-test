@@ -122,7 +122,7 @@ final class EstimateTest extends DatabaseTestCase
         $lineId = $this->lineId(15);
         $this->sendJson('DELETE', sprintf('/api/estimate-lines/%d', $lineId));
 
-        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $lineId, 'quantity' => '1']);
+        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $lineId, 'quantity' => '1', 'performedAt' => self::PERFORMED_AT]);
 
         self::assertResponseStatusCodeSame(404);
         self::assertSame('estimate_line_not_found', $refusal['error']['code']);

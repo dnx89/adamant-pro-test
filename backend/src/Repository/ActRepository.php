@@ -77,7 +77,7 @@ final class ActRepository extends ServiceEntityRepository
 
         $rows = $connection->fetchAllAssociative(
             'SELECT aw.work_id, aw.quantity, aw.price, w.estimate_line_id, e.number,
-                    COALESCE(e.name, w.name) AS name, COALESCE(e.unit, w.unit) AS unit, w.comment, w.status
+                    COALESCE(e.name, w.name) AS name, COALESCE(e.unit, w.unit) AS unit, w.comment, w.performed_at, w.status
              FROM act_work aw
              JOIN work w ON w.id = aw.work_id
              LEFT JOIN estimate_line e ON e.id = w.estimate_line_id

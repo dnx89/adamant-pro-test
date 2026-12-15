@@ -46,6 +46,9 @@ class Work
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $comment;
 
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
+    private \DateTimeImmutable $performedAt;
+
     #[ORM\Column(length: 16, enumType: WorkStatus::class, options: ['default' => 'confirmed'])]
     private WorkStatus $status = WorkStatus::Confirmed;
 
@@ -59,11 +62,13 @@ class Work
         WorkSubjectDto $subject,
         Quantity $quantity,
         ?string $comment,
+        \DateTimeImmutable $performedAt,
         \DateTimeImmutable $createdAt,
     ) {
         $this->setSubject($subject);
         $this->quantity = $quantity->toString();
         $this->comment = $comment;
+        $this->performedAt = $performedAt;
         $this->createdAt = $createdAt;
         $this->updatedAt = $createdAt;
     }
@@ -113,6 +118,11 @@ class Work
         return $this->comment;
     }
 
+    public function getPerformedAt(): \DateTimeImmutable
+    {
+        return $this->performedAt;
+    }
+
     public function getStatus(): WorkStatus
     {
         return $this->status;
@@ -134,13 +144,15 @@ class Work
     }
 
     /**
-     * Sets the line, or the details of an additional work, and the quantity the engineer settled on;
-     * the checks against acts and the estimate are made by the caller under the locks.
+     * Sets the line, or the details of an additional work, the quantity the engineer settled on and
+     * when the work was done; the checks against acts and the estimate are made by the caller under
+     * the locks.
      */
-    public function change(WorkSubjectDto $subject, Quantity $quantity, \DateTimeImmutable $at): void
+    public function change(WorkSubjectDto $subject, Quantity $quantity, \DateTimeImmutable $performedAt, \DateTimeImmutable $at): void
     {
         $this->setSubject($subject);
         $this->quantity = $quantity->toString();
+        $this->performedAt = $performedAt;
         $this->updatedAt = $at;
     }
 

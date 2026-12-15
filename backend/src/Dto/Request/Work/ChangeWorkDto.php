@@ -8,8 +8,8 @@ use App\Enum\Unit;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * The new line and quantity of a work, or for an additional work its new name, unit, price and
- * quantity.
+ * The new line, quantity and date of a work, or for an additional work its new name, unit, price,
+ * quantity and date.
  */
 final class ChangeWorkDto
 {
@@ -19,6 +19,9 @@ final class ChangeWorkDto
         #[Assert\NotBlank(message: 'Вкажіть кількість.')]
         #[Assert\Regex(pattern: '/^\d+(\.\d+)?$/', message: 'Кількість має бути числом із крапкою.')]
         public readonly ?string $quantity = null,
+        #[Assert\NotBlank(message: 'Вкажіть дату й час роботи.')]
+        #[Assert\DateTime(format: \DateTimeInterface::ATOM, message: 'Дата й час мають бути у форматі РРРР-ММ-ДДTгг:хх:сс+гг:хх.')]
+        public readonly ?string $performedAt = null,
         #[Assert\Regex(pattern: '/^\d+(\.\d+)?$/', message: 'Перевищення має бути числом із крапкою.')]
         public readonly ?string $overEstimateConfirmed = null,
         #[Assert\Length(max: 255, maxMessage: 'Назва може мати не більше 255 символів.')]

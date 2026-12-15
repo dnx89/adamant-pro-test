@@ -4,7 +4,7 @@ import { api, decimalInput } from '../api'
 import { ActionFeedback } from '../components/ActionFeedback'
 import { Field } from '../components/Field'
 import { useAction, useLoad } from '../components/hooks'
-import { formatQuantity, workTitle } from '../format'
+import { formatDateTime, formatQuantity, workTitle } from '../format'
 import type { Work } from '../types'
 
 const loadWorks = () => api.get<Work[]>('/api/works')
@@ -54,13 +54,14 @@ export function ActCreatePage() {
       {works.error && <div className="error">{works.error}</div>}
       <table>
         <thead>
-          <tr><th></th><th>Робота</th><th className="num">Вільно</th><th className="num">Взяти</th><th>Коментар</th></tr>
+          <tr><th></th><th>Робота</th><th>Дата</th><th className="num">Вільно</th><th className="num">Взяти</th><th>Коментар</th></tr>
         </thead>
         <tbody>
           {free.map((work) => (
             <tr key={work.id}>
               <td><input type="checkbox" checked={selected.has(work.id)} onChange={(event) => toggle(work.id, event.target.checked)} /></td>
               <td>{workTitle(work)}</td>
+              <td>{formatDateTime(work.performedAt)}</td>
               <td className="num">{formatQuantity(work.free, work.unit)}</td>
               <td className="num">
                 <Field error={create.fields[`items[${chosen.indexOf(work)}].quantity`]}>

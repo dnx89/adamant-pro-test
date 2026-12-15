@@ -73,3 +73,20 @@ export const api = {
 export function decimalInput(value: string): string {
   return value.trim().replace(/\s/g, '').replace(',', '.')
 }
+
+const pad = (value: number) => String(value).padStart(2, '0')
+
+/** A moment as a `datetime-local` field holds it, in the browser's time zone: "2026-12-15T14:30". */
+export function localDateTimeInput(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+/** A `datetime-local` value with the browser's offset on that date, as the server expects: "2026-12-15T14:30" → "2026-12-15T14:30:00+02:00". */
+export function dateTimeInput(value: string): string {
+  if (value === '') {
+    return ''
+  }
+  const offset = -new Date(value).getTimezoneOffset()
+  const sign = offset < 0 ? '-' : '+'
+  return `${value}:00${sign}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`
+}

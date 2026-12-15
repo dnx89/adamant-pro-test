@@ -1,13 +1,13 @@
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, decimalInput } from '../api'
+import { api, dateTimeInput, decimalInput, localDateTimeInput } from '../api'
 import { ActionFeedback } from '../components/ActionFeedback'
 import { Field } from '../components/Field'
 import { AddWorkForm } from '../components/AddWorkForm'
 import { useAction, useLoad } from '../components/hooks'
 import { LineSelect } from '../components/LineSelect'
 import { WorkSubjectFields } from '../components/WorkSubjectFields'
-import { formatPrice, formatQuantity, workTitle } from '../format'
+import { formatDateTime, formatPrice, formatQuantity, workTitle } from '../format'
 import type { EstimateLine, Work } from '../types'
 import { ADDITIONAL, SUBJECT_FIELDS, emptySubject, subjectBody } from '../workSubject'
 
@@ -29,12 +29,14 @@ function WorkRow({ work, lines, onDone, chosen, onChoose }: RowProps) {
   const [lineId, setLineId] = useState(String(work.estimateLineId))
   const [details, setDetails] = useState({ ...emptySubject, name: work.name, unit: work.unit, price: work.price ?? '' })
   const [quantity, setQuantity] = useState(work.quantity)
+  const [performedAt, setPerformedAt] = useState(() => localDateTimeInput(new Date(work.performedAt)))
   const action = useAction(() => { setEditing(false); return onDone() })
   const unit = additional ? details.unit : lines.find((line) => String(line.id) === lineId)?.unit ?? work.unit
 
   const save = () => action.run((excess) => api.patch(`/api/works/${work.id}`, {
     ...(additional ? subjectBody({ ...details, lineId: ADDITIONAL }) : { estimateLineId: Number(lineId) }),
     quantity: decimalInput(quantity),
+    performedAt: dateTimeInput(performedAt),
     ...(excess !== undefined ? { overEstimateConfirmed: excess } : {}),
   }))
   const reject = () => action.run(() => api.post(`/api/works/${work.id}/reject`))
@@ -47,6 +49,7 @@ function WorkRow({ work, lines, onDone, chosen, onChoose }: RowProps) {
         {workTitle(work)}
         {additional && <div className="note">додаткова робота, {formatPrice(work.price ?? '0')} за {work.unit}</div>}
       </td>
+      <td>{formatDateTime(work.performedAt)}</td>
       <td className="num">{formatQuantity(work.quantity, work.unit)}</td>
       <td className="num">{formatQuantity(work.inActs, work.unit)}</td>
       <td className="num">{formatQuantity(work.free, work.unit)}</td>
@@ -63,6 +66,7 @@ function WorkRow({ work, lines, onDone, chosen, onChoose }: RowProps) {
               ? <WorkSubjectFields lines={lines} value={details} onChange={setDetails} errors={action.fields} additionalOnly />
               : <><Field error={action.fields.estimateLineId}><LineSelect lines={lines} value={lineId} onChange={setLineId} /></Field>{' '}</>}
             <Field error={action.fields.quantity}><input value={quantity} onChange={(event) => setQuantity(event.target.value)} size={8} /></Field>{' '}
+            <Field error={action.fields.performedAt}><input type="datetime-local" value={performedAt} onChange={(event) => setPerformedAt(event.target.value)} /></Field>{' '}
             <button type="button" disabled={action.busy} onClick={() => void save()}>Зберегти</button>
             <button type="button" onClick={() => setEditing(false)}>Скасувати</button>
           </>
@@ -72,7 +76,7 @@ function WorkRow({ work, lines, onDone, chosen, onChoose }: RowProps) {
             <button type="button" disabled={action.busy} onClick={() => void reject()}>Відхилити</button>
           </>
         )}
-        <ActionFeedback action={action} unit={unit} shown={editing ? [...SUBJECT_FIELDS, 'quantity'] : []} />
+        <ActionFeedback action={action} unit={unit} shown={editing ? [...SUBJECT_FIELDS, 'quantity', 'performedAt'] : []} />
       </td>
     </tr>
   )
@@ -108,12 +112,12 @@ export function WorksPage() {
       {works.error && <div className="error">{works.error}</div>}
       <table>
         <thead>
-          <tr><th></th><th>Робота</th><th className="num">Кількість</th><th className="num">В актах</th><th className="num">Вільно</th><th>Коментар</th><th></th></tr>
+          <tr><th></th><th>Робота</th><th>Дата</th><th className="num">Кількість</th><th className="num">В актах</th><th className="num">Вільно</th><th>Коментар</th><th></th></tr>
         </thead>
         <tbody>
           {works.data?.map((work) => (
             <WorkRow
-              key={`${work.id}-${work.quantity}-${work.estimateLineId}-${work.name}-${work.unit}-${work.price}-${work.rejected}`}
+              key={`${work.id}-${work.quantity}-${work.performedAt}-${work.estimateLineId}-${work.name}-${work.unit}-${work.price}-${work.rejected}`}
               work={work}
               lines={lines.data ?? []}
               onDone={reloadAll}

@@ -16,6 +16,11 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 abstract class DatabaseTestCase extends WebTestCase
 {
+    /**
+     * The date and time every test work is done at, with the Kyiv winter offset.
+     */
+    protected const PERFORMED_AT = '2026-12-01T09:00:00+02:00';
+
     protected KernelBrowser $client;
 
     protected function setUp(): void
@@ -132,7 +137,7 @@ abstract class DatabaseTestCase extends WebTestCase
      */
     protected function addWork(int $lineNumber, string $quantity, ?string $excess = null): int
     {
-        $body = ['estimateLineId' => $this->lineId($lineNumber), 'quantity' => $quantity];
+        $body = ['estimateLineId' => $this->lineId($lineNumber), 'quantity' => $quantity, 'performedAt' => self::PERFORMED_AT];
         if ($excess !== null) {
             $body['overEstimateConfirmed'] = $excess;
         }
@@ -147,7 +152,7 @@ abstract class DatabaseTestCase extends WebTestCase
      */
     protected function addAdditionalWork(string $name, string $unit, string $price, string $quantity): int
     {
-        $result = $this->sendJson('POST', '/api/works', ['name' => $name, 'unit' => $unit, 'price' => $price, 'quantity' => $quantity]);
+        $result = $this->sendJson('POST', '/api/works', ['name' => $name, 'unit' => $unit, 'price' => $price, 'quantity' => $quantity, 'performedAt' => self::PERFORMED_AT]);
         self::assertResponseStatusCodeSame(201);
 
         return $result['workId'];

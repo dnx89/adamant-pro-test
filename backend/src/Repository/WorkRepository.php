@@ -71,7 +71,7 @@ final class WorkRepository extends ServiceEntityRepository
     {
         $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
             'SELECT w.id, w.estimate_line_id, l.number, COALESCE(l.name, w.name) AS name, COALESCE(l.unit, w.unit) AS unit,
-                    w.price, w.quantity, w.comment, w.status, COALESCE(t.taken, 0)::numeric(12, 2) AS in_acts
+                    w.price, w.quantity, w.comment, w.performed_at, w.status, COALESCE(t.taken, 0)::numeric(12, 2) AS in_acts
              FROM work w
              LEFT JOIN estimate_line l ON l.id = w.estimate_line_id
              LEFT JOIN (' . ActWorkRepository::takenByWorkSql() . ') t ON t.work_id = w.id
@@ -95,6 +95,7 @@ final class WorkRepository extends ServiceEntityRepository
                 (string) $row['in_acts'],
                 $free->toString(),
                 $row['comment'],
+                (new \DateTimeImmutable((string) $row['performed_at']))->format(\DateTimeInterface::ATOM),
                 $rejected,
             );
         }, $rows);
