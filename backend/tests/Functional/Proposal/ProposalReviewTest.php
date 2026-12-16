@@ -52,6 +52,16 @@ final class ProposalReviewTest extends DatabaseTestCase
         self::assertSame('35.00', $this->work($result['workId'])['quantity']);
     }
 
+    public function testCorrectionLinksTheWorkConfirmedFromTheMessageItCorrects(): void
+    {
+        $this->parseSampleChat();
+        self::assertNull($this->proposal('m11', 'correction')['linkedMessageWorkId']);
+
+        $result = $this->confirm($this->proposal('m05', 'work', 3)['id']);
+
+        self::assertSame($result['workId'], $this->proposal('m11', 'correction')['linkedMessageWorkId']);
+    }
+
     public function testRejectedProposalAddsNothing(): void
     {
         $this->parseSampleChat();

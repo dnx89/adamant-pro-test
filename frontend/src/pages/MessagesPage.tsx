@@ -91,7 +91,7 @@ function ProposalView({ proposal, message, lines, onDone }: { proposal: Proposal
       )}
       {proposal.approximate && <span className="note"> (кількість приблизна)</span>}
       {proposal.kind !== 'repeat' && proposal.description && <> — {proposal.description}</>}
-      {proposal.kind === 'correction' && proposal.linkedMessageExternalId && <> — до повідомлення <MessageLink id={proposal.linkedMessageExternalId} /></>}
+      {proposal.kind === 'correction' && proposal.linkedMessageExternalId && <> — до повідомлення <MessageLink id={proposal.linkedMessageExternalId} />{proposal.linkedMessageWorkId !== null && <>, <Link to={workLink(proposal.linkedMessageWorkId)}>робота № {proposal.linkedMessageWorkId}</Link></>}</>}
       {proposal.candidateLines.length > 0 && <span className="note"> (можливі рядки: {proposal.candidateLines.map((line) => line.number).join(', ')})</span>}
       {proposal.unconfirmedNote && <div className="note">Не підтверджено в чаті: {proposal.unconfirmedNote}{proposal.askingMessageExternalId && <> (питання в <MessageLink id={proposal.askingMessageExternalId} />)</>}</div>}
       {proposal.state === 'waiting' && <ProposalActions proposal={proposal} lines={lines} onDone={onDone} />}

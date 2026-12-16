@@ -8,7 +8,8 @@ use App\Dto\Result\Estimate\CandidateLineDto;
 
 /**
  * A proposal as the engineer reviews it, with links named by the external ids of messages, a mark
- * when its quantity is unusually large and the work confirmed from it.
+ * when its quantity is unusually large and the work confirmed from it. A correction also names the
+ * work confirmed from the proposal it corrects, so the engineer can change that work.
  */
 final class ProposalDto
 {
@@ -34,6 +35,7 @@ final class ProposalDto
         public readonly ?string $correctingMessageExternalId,
         public readonly bool $unusualQuantity,
         public readonly ?int $workId,
+        public readonly ?int $linkedMessageWorkId,
     ) {
     }
 }

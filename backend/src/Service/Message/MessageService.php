@@ -11,9 +11,11 @@ use App\Dto\Result\Message\MessageWorkDto;
 use App\Dto\Result\Message\ProposalDto;
 use App\Entity\ChatMessage;
 use App\Entity\EstimateLine;
+use App\Entity\Proposal;
 use App\Entity\TeamMember;
 use App\Entity\Work;
 use App\Enum\MessageStatus;
+use App\Enum\ProposalKind;
 use App\Repository\ChatMessageRepository;
 use App\Repository\EstimateLineRepository;
 use App\Repository\ProposalRepository;
@@ -26,7 +28,8 @@ use Brick\Math\BigDecimal;
  * The stored chat messages, originals and duplicates alike, newest first, with the author's name when
  * the author is a team member, the upload that brought each, whether each is new or a duplicate, and
  * for an original where its parsing stands, what it proposed, the work confirmed from each proposal
- * and the works the engineer added from it by hand.
+ * and the works the engineer added from it by hand. A correction comes with the work confirmed from
+ * the proposal it corrects.
  */
 final class MessageService
 {
@@ -117,8 +120,11 @@ final class MessageService
             $lines[$line->getId()] = new CandidateLineDto($line->getId(), $line->getNumber(), $line->getName(), $line->getUnit()->value);
         }
 
+        $proposals = $this->proposals->findByMessages($messageIds);
+        $linkedMessageWorkIds = $this->linkedMessageWorkIds($proposals);
+
         $byMessage = [];
-        foreach ($this->proposals->findByMessages($messageIds) as $proposal) {
+        foreach ($proposals as $proposal) {
             $lineId = $proposal->getEstimateLine()?->getId();
             $line = $lineId !== null ? $lines[$lineId] : null;
             $candidates = [];
@@ -146,10 +152,58 @@ final class MessageService
                 $proposal->getCorrectingMessage()?->getExternalId(),
                 self::isUnusuallyLarge($proposal->getCorrectedQuantity() ?? $proposal->getQuantity()),
                 $workIds[$proposal->getId()] ?? null,
+                $linkedMessageWorkIds[$proposal->getId()] ?? null,
             );
         }
 
         return $byMessage;
+    }
+
+    /**
+     * For each correction, the work confirmed from the proposal of the corrected message on the same
+     * estimate line.
+     *
+     * @param list<Proposal> $proposals
+     * @return array<int, int> work id by correction id
+     */
+    private function linkedMessageWorkIds(array $proposals): array
+    {
+        $corrections = [];
+        foreach ($proposals as $proposal) {
+            if ($proposal->getKind() === ProposalKind::Correction && $proposal->getLinkedMessage() !== null && $proposal->getEstimateLine() !== null) {
+                $corrections[] = $proposal;
+            }
+        }
+        if ($corrections === []) {
+            return [];
+        }
+
+        $linkedIds = array_values(array_unique(array_map(
+            static fn (Proposal $correction): int => $correction->getLinkedMessage()->getId(),
+            $corrections,
+        )));
+        $workIds = [];
+        foreach ($this->works->findBySourceMessages($linkedIds) as $work) {
+            if ($work->getProposal() !== null) {
+                $workIds[$work->getProposal()->getId()] = $work->getId();
+            }
+        }
+        $workByMessageAndLine = [];
+        foreach ($this->proposals->findByMessages($linkedIds) as $proposal) {
+            if (isset($workIds[$proposal->getId()]) && $proposal->getEstimateLine() !== null) {
+                $workByMessageAndLine[$proposal->getMessage()->getId() . ':' . $proposal->getEstimateLine()->getId()] = $workIds[$proposal->getId()];
+            }
+        }
+
+        $result = [];
+        foreach ($corrections as $correction) {
+            $key = $correction->getLinkedMessage()->getId() . ':' . $correction->getEstimateLine()->getId();
+            if (isset($workByMessageAndLine[$key])) {
+                $result[$correction->getId()] = $workByMessageAndLine[$key];
+            }
+        }
+
+        return $result;
     }
 
     /**

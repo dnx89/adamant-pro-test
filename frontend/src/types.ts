@@ -170,6 +170,8 @@ export interface Proposal {
   unusualQuantity: boolean
   /** The work confirmed from the proposal. */
   workId: number | null
+  /** For a correction, the work confirmed from the proposal it corrects. */
+  linkedMessageWorkId: number | null
 }
 
 export type ParsingState = 'not_parsed' | 'parsed' | 'failed'
