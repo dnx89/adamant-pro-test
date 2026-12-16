@@ -43,6 +43,14 @@ final class ProposalRepository extends ServiceEntityRepository
     }
 
     /**
+     * Locks the proposal's row for writing and reads it again, so a decision made in between is seen.
+     */
+    public function lock(Proposal $proposal): void
+    {
+        $this->getEntityManager()->refresh($proposal, LockMode::PESSIMISTIC_WRITE);
+    }
+
+    /**
      * The proposals of the given messages, with the messages they refer to, in the order made.
      *
      * @param list<int> $messageIds

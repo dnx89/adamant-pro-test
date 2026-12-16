@@ -63,8 +63,9 @@ final class WorkRepository extends ServiceEntityRepository
     }
 
     /**
-     * All works for the works screen, with what acts holding volume took from each and what is free:
-     * by estimate line number, additional works after them by name, rejected works last.
+     * All works for the works screen, with what acts holding volume took from each, what is free and
+     * the message each came from: by estimate line number, additional works after them by name,
+     * rejected works last.
      *
      * @return list<WorkDto>
      */
@@ -72,9 +73,11 @@ final class WorkRepository extends ServiceEntityRepository
     {
         $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
             'SELECT w.id, w.estimate_line_id, l.number, COALESCE(l.name, w.name) AS name, COALESCE(l.unit, w.unit) AS unit,
-                    w.price, w.quantity, w.comment, w.performed_at, w.status, COALESCE(t.taken, 0)::numeric(12, 2) AS in_acts
+                    w.price, w.quantity, w.comment, w.performed_at, w.status, COALESCE(t.taken, 0)::numeric(12, 2) AS in_acts,
+                    m.external_id AS source_message_external_id
              FROM work w
              LEFT JOIN estimate_line l ON l.id = w.estimate_line_id
+             LEFT JOIN chat_message m ON m.id = w.source_message_id
              LEFT JOIN (' . ActWorkRepository::takenByWorkSql() . ') t ON t.work_id = w.id
              ORDER BY w.status = :rejected, l.number NULLS LAST, w.name, w.id',
             ['rejected' => WorkStatus::Rejected->value, 'holding' => ActStatus::holdingVolumeValues()],
@@ -97,9 +100,33 @@ final class WorkRepository extends ServiceEntityRepository
                 $free->toString(),
                 $row['comment'],
                 (new \DateTimeImmutable((string) $row['performed_at']))->format(\DateTimeInterface::ATOM),
+                $row['source_message_external_id'],
                 $rejected,
             );
         }, $rows);
+    }
+
+    /**
+     * The works that came from the given messages, with their estimate lines, in the order added.
+     *
+     * @param list<int> $messageIds
+     * @return list<Work>
+     */
+    public function findBySourceMessages(array $messageIds): array
+    {
+        if ($messageIds === []) {
+            return [];
+        }
+
+        return $this
+            ->createQueryBuilder('w')
+            ->addSelect('l')
+            ->leftJoin('w.estimateLine', 'l')
+            ->where('IDENTITY(w.sourceMessage) IN (:ids)')
+            ->setParameter('ids', $messageIds)
+            ->orderBy('w.id')
+            ->getQuery()
+            ->getResult();
     }
 
     /**

@@ -15,8 +15,10 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * Confirmed volume of an estimate line, or of an additional work that has no estimate line and
- * carries its own name, unit and price. A rejected work stays with the status rejected, so that
- * cancelled acts keep what they took from it.
+ * carries its own name, unit and price. It is added by the engineer or confirmed from a proposal, and
+ * keeps the message it came from, when there is one, and the proposal; one proposal gives at most one
+ * work. A rejected work stays with the status rejected, so that cancelled acts keep what they took
+ * from it.
  */
 #[ORM\Entity(repositoryClass: WorkRepository::class)]
 #[ORM\Table(name: 'work')]
@@ -49,6 +51,14 @@ class Work
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE)]
     private \DateTimeImmutable $performedAt;
 
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true)]
+    private ?ChatMessage $sourceMessage;
+
+    #[ORM\OneToOne]
+    #[ORM\JoinColumn(nullable: true, unique: true)]
+    private ?Proposal $proposal;
+
     #[ORM\Column(length: 16, enumType: WorkStatus::class, options: ['default' => 'confirmed'])]
     private WorkStatus $status = WorkStatus::Confirmed;
 
@@ -64,6 +74,8 @@ class Work
         ?string $comment,
         \DateTimeImmutable $performedAt,
         \DateTimeImmutable $createdAt,
+        ?ChatMessage $sourceMessage = null,
+        ?Proposal $proposal = null,
     ) {
         $this->setSubject($subject);
         $this->quantity = $quantity->toString();
@@ -71,6 +83,8 @@ class Work
         $this->performedAt = $performedAt;
         $this->createdAt = $createdAt;
         $this->updatedAt = $createdAt;
+        $this->sourceMessage = $sourceMessage;
+        $this->proposal = $proposal;
     }
 
     public function getId(): int
@@ -116,6 +130,19 @@ class Work
     public function getComment(): ?string
     {
         return $this->comment;
+    }
+
+    public function getSourceMessage(): ?ChatMessage
+    {
+        return $this->sourceMessage;
+    }
+
+    /**
+     * The proposal the work was confirmed from; null for a work added by hand.
+     */
+    public function getProposal(): ?Proposal
+    {
+        return $this->proposal;
     }
 
     public function getPerformedAt(): \DateTimeImmutable

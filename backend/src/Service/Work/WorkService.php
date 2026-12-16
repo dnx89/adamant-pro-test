@@ -10,11 +10,14 @@ use App\Dto\Request\Work\AddWorkDto;
 use App\Dto\Result\Work\SelectableWorkDto;
 use App\Dto\Result\Work\WorkDto;
 use App\Dto\Result\Work\WorkSubjectDto;
+use App\Entity\ChatMessage;
 use App\Entity\EstimateLine;
+use App\Entity\Proposal;
 use App\Entity\Work;
 use App\Enum\Unit;
 use App\Exception\BusinessRuleViolation;
 use App\Repository\ActWorkRepository;
+use App\Repository\ChatMessageRepository;
 use App\Repository\EstimateLineRepository;
 use App\Repository\WorkRepository;
 use App\ValueObject\Money;
@@ -25,7 +28,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
- * Works the engineer adds, changes, rejects or brings back; a rejected work is kept and marked.
+ * Works the engineer adds, by hand or from a proposal, changes, rejects or brings back; a rejected
+ * work is kept and marked.
  * Each change runs in one transaction, locks the estimate line it adds quantity to before the work,
  * and raises a line above the estimate only with the excess confirmed. A work that acts holding
  * volume took from keeps its estimate line, name and unit, is not rejected and does not go below
@@ -38,6 +42,7 @@ final class WorkService
         private readonly EstimateLineRepository $lines,
         private readonly WorkRepository $works,
         private readonly ActWorkRepository $actWorks,
+        private readonly ChatMessageRepository $messages,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -65,21 +70,46 @@ final class WorkService
         return $this->entityManager->wrapInTransaction(function () use ($input): int {
             $subject = $this->subjectOf($input->estimateLineId, $input->name, $input->unit, $input->price)
                 ?? throw new BusinessRuleViolation('estimate_line_required', [], 'estimateLineId');
-            $quantity = BusinessRuleViolation::inField('quantity', static fn (): Quantity => Quantity::of((string) $input->quantity, $subject->unit));
+            $sourceMessage = null;
+            if ($input->sourceMessageId !== null) {
+                $sourceMessage = $this->messages->find($input->sourceMessageId)
+                    ?? throw new BusinessRuleViolation('message_not_found', ['messageId' => $input->sourceMessageId], 'sourceMessageId', 404);
+            }
 
             if ($subject->line !== null) {
                 $this->lines->lockAll([$subject->line]);
-                self::checkNotDeleted($subject->line);
-                $this->checkOverEstimate($subject->line, $quantity->value, $input->overEstimateConfirmed);
             }
-
             $comment = trim((string) $input->comment);
-            $work = new Work($subject, $quantity, $comment === '' ? null : $comment, new \DateTimeImmutable((string) $input->performedAt), $this->clock->now());
-            $this->entityManager->persist($work);
-            $this->entityManager->flush();
+            $work = $this->create($subject, (string) $input->quantity, $input->overEstimateConfirmed, $comment === '' ? null : $comment, new \DateTimeImmutable((string) $input->performedAt), $sourceMessage);
 
             return $work->getId();
         });
+    }
+
+    /**
+     * Stores a new work, raising its estimate line above the estimate only with the excess confirmed.
+     * Called in the caller's transaction, after the estimate line of the work is locked.
+     */
+    public function create(
+        WorkSubjectDto $subject,
+        string $quantity,
+        ?string $overEstimateConfirmed,
+        ?string $comment,
+        \DateTimeImmutable $performedAt,
+        ?ChatMessage $sourceMessage,
+        ?Proposal $proposal = null,
+    ): Work {
+        $checked = BusinessRuleViolation::inField('quantity', static fn (): Quantity => Quantity::of($quantity, $subject->unit));
+        if ($subject->line !== null) {
+            self::checkNotDeleted($subject->line);
+            $this->checkOverEstimate($subject->line, $checked->value, $overEstimateConfirmed);
+        }
+
+        $work = new Work($subject, $checked, $comment, $performedAt, $this->clock->now(), $sourceMessage, $proposal);
+        $this->entityManager->persist($work);
+        $this->entityManager->flush();
+
+        return $work;
     }
 
     public function changeWork(int $workId, ChangeWorkDto $input): void
@@ -167,7 +197,7 @@ final class WorkService
      *
      * @return WorkSubjectDto|null null when the request names neither
      */
-    private function subjectOf(?int $estimateLineId, ?string $name, ?string $unit, ?string $price): ?WorkSubjectDto
+    public function subjectOf(?int $estimateLineId, ?string $name, ?string $unit, ?string $price): ?WorkSubjectDto
     {
         $details = self::additionalDetails($name, $unit, $price);
         if ($estimateLineId === null) {

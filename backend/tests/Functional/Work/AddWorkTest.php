@@ -18,6 +18,27 @@ final class AddWorkTest extends DatabaseTestCase
         self::assertSame('7.00', $this->estimateLine(11)['confirmed']);
     }
 
+    public function testWorkAddedFromAMessageKeepsIt(): void
+    {
+        $this->uploadSampleMessages();
+        $messageId = $this->message('m16')['id'];
+
+        $result = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(11), 'quantity' => '7', 'performedAt' => self::PERFORMED_AT, 'sourceMessageId' => $messageId]);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame('m16', $this->work($result['workId'])['sourceMessageExternalId']);
+        self::assertSame([[11, '7.00', false]], array_map(static fn (array $work): array => [$work['estimateLineNumber'], $work['quantity'], $work['rejected']], $this->message('m16')['works']));
+    }
+
+    public function testUnknownMessageIsRefused(): void
+    {
+        $refusal = $this->sendJson('POST', '/api/works', ['estimateLineId' => $this->lineId(11), 'quantity' => '7', 'performedAt' => self::PERFORMED_AT, 'sourceMessageId' => 999999]);
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame(['message_not_found', ['sourceMessageId']], [$refusal['error']['code'], array_keys($refusal['error']['details']['fields'])]);
+        self::assertSame('0.00', $this->confirmedOnLine(11));
+    }
+
     public function testCommentIsOptional(): void
     {
         $workId = $this->addWork(8, '1');

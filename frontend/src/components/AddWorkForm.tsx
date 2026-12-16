@@ -7,11 +7,18 @@ import { useAction } from './hooks'
 import { SUBJECT_FIELDS, emptySubject, subjectBody, subjectUnit } from '../workSubject'
 import { WorkSubjectFields } from './WorkSubjectFields'
 
-/** The form that adds a work. */
-export function AddWorkForm({ lines, onDone }: { lines: EstimateLine[]; onDone: () => unknown }) {
+interface Props {
+  lines: EstimateLine[]
+  /** The message the work is added from, whose time the date starts at. */
+  source?: { id: number; sentAt: string }
+  onDone: () => unknown
+}
+
+/** The form that adds a work, from a message when one is given. */
+export function AddWorkForm({ lines, source, onDone }: Props) {
   const [subject, setSubject] = useState(emptySubject)
   const [quantity, setQuantity] = useState('')
-  const [performedAt, setPerformedAt] = useState(() => localDateTimeInput(new Date()))
+  const [performedAt, setPerformedAt] = useState(() => localDateTimeInput(source ? new Date(source.sentAt) : new Date()))
   const [comment, setComment] = useState('')
   const action = useAction(onDone)
 
@@ -19,6 +26,7 @@ export function AddWorkForm({ lines, onDone }: { lines: EstimateLine[]; onDone: 
     ...subjectBody(subject),
     quantity: decimalInput(quantity),
     performedAt: dateTimeInput(performedAt),
+    ...(source ? { sourceMessageId: source.id } : {}),
     ...(comment.trim() !== '' ? { comment } : {}),
     ...(excess !== undefined ? { overEstimateConfirmed: excess } : {}),
   }))

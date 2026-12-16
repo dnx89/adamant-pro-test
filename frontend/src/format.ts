@@ -74,6 +74,11 @@ export const parsingStateLabel: Record<ParsingState, string> = {
   failed: 'не вдалося розібрати',
 }
 
+/** The address of the works page showing only this work. */
+export function workLink(workId: number): string {
+  return `/works?work=${workId}`
+}
+
 /** The address of one message on the messages page, scrolled to it. */
 export function messageLink(externalId: string): string {
   return `/messages?message=${encodeURIComponent(externalId)}#${encodeURIComponent(externalId)}`

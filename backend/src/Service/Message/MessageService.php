@@ -7,22 +7,26 @@ namespace App\Service\Message;
 use App\Dto\Request\Message\MessageFilterDto;
 use App\Dto\Result\Estimate\CandidateLineDto;
 use App\Dto\Result\Message\MessageDto;
+use App\Dto\Result\Message\MessageWorkDto;
 use App\Dto\Result\Message\ProposalDto;
 use App\Entity\ChatMessage;
 use App\Entity\EstimateLine;
 use App\Entity\TeamMember;
+use App\Entity\Work;
 use App\Enum\MessageStatus;
 use App\Repository\ChatMessageRepository;
 use App\Repository\EstimateLineRepository;
 use App\Repository\ProposalRepository;
 use App\Repository\TeamMemberRepository;
+use App\Repository\WorkRepository;
 use App\ValueObject\Quantity;
 use Brick\Math\BigDecimal;
 
 /**
  * The stored chat messages, originals and duplicates alike, newest first, with the author's name when
  * the author is a team member, the upload that brought each, whether each is new or a duplicate, and
- * for an original where its parsing stands and what it proposed.
+ * for an original where its parsing stands, what it proposed, the work confirmed from each proposal
+ * and the works the engineer added from it by hand.
  */
 final class MessageService
 {
@@ -31,6 +35,7 @@ final class MessageService
         private readonly TeamMemberRepository $teamMembers,
         private readonly EstimateLineRepository $lines,
         private readonly ProposalRepository $proposals,
+        private readonly WorkRepository $works,
     ) {
     }
 
@@ -45,9 +50,12 @@ final class MessageService
             /** @var TeamMember $member */
             $authors[$member->getExternalId()] = $member;
         }
-        $proposals = $this->proposalsByMessage(array_map(static fn (ChatMessage $message): int => $message->getId(), $messages));
+        $messageIds = array_map(static fn (ChatMessage $message): int => $message->getId(), $messages);
+        $works = $this->works->findBySourceMessages($messageIds);
+        $proposals = $this->proposalsByMessage($messageIds, $works);
+        $addedWorks = self::addedWorksByMessage($works);
 
-        return array_map(static function (ChatMessage $message) use ($authors, $proposals): MessageDto {
+        return array_map(static function (ChatMessage $message) use ($authors, $proposals, $addedWorks): MessageDto {
             $author = $authors[$message->getAuthor()] ?? null;
 
             return new MessageDto(
@@ -71,6 +79,7 @@ final class MessageService
                 $message->getUpload()->getFileName(),
                 self::status($message)->value,
                 $proposals[$message->getId()] ?? [],
+                $addedWorks[$message->getId()] ?? [],
             );
         }, $messages);
     }
@@ -85,13 +94,21 @@ final class MessageService
     }
 
     /**
-     * @param list<int> $messageIds
+     * @param list<int>  $messageIds
+     * @param list<Work> $works      the works that came from the messages
      * @return array<int, list<ProposalDto>> by message id, in the order made
      */
-    private function proposalsByMessage(array $messageIds): array
+    private function proposalsByMessage(array $messageIds, array $works): array
     {
         if ($messageIds === []) {
             return [];
+        }
+
+        $workIds = [];
+        foreach ($works as $work) {
+            if ($work->getProposal() !== null) {
+                $workIds[$work->getProposal()->getId()] = $work->getId();
+            }
         }
 
         $lines = [];
@@ -128,6 +145,31 @@ final class MessageService
                 $proposal->getCorrectedQuantity(),
                 $proposal->getCorrectingMessage()?->getExternalId(),
                 self::isUnusuallyLarge($proposal->getCorrectedQuantity() ?? $proposal->getQuantity()),
+                $workIds[$proposal->getId()] ?? null,
+            );
+        }
+
+        return $byMessage;
+    }
+
+    /**
+     * @param list<Work> $works the works that came from the messages
+     * @return array<int, list<MessageWorkDto>> by message id, in the order added
+     */
+    private static function addedWorksByMessage(array $works): array
+    {
+        $byMessage = [];
+        foreach ($works as $work) {
+            if ($work->getProposal() !== null) {
+                continue;
+            }
+            $byMessage[(int) $work->getSourceMessage()?->getId()][] = new MessageWorkDto(
+                $work->getId(),
+                $work->getEstimateLine()?->getNumber(),
+                $work->getSubject()->name,
+                $work->getUnit()->value,
+                $work->getQuantity()->toString(),
+                $work->isRejected(),
             );
         }
 

@@ -25,6 +25,8 @@ export interface Work {
   comment: string | null
   /** When the work was done, ISO 8601 with an offset. */
   performedAt: string
+  /** The id in the chat file of the message the work came from; null for a work added without one. */
+  sourceMessageExternalId: string | null
   rejected: boolean
 }
 
@@ -61,6 +63,16 @@ export interface ActWork {
   comment: string | null
   performedAt: string
   workRejected: boolean
+}
+
+/** A work the engineer added from a message by hand. */
+export interface MessageWork {
+  workId: number
+  estimateLineNumber: number | null
+  name: string
+  unit: string
+  quantity: string
+  rejected: boolean
 }
 
 /** An act line: the act's works on one estimate line at one price, or one additional work. */
@@ -119,6 +131,8 @@ export interface Message {
   uploadFileName: string
   status: MessageStatus
   proposals: Proposal[]
+  /** The works the engineer added from the message by hand, in the order added. */
+  works: MessageWork[]
 }
 
 export interface Status {
@@ -154,6 +168,8 @@ export interface Proposal {
   correctedQuantity: string | null
   correctingMessageExternalId: string | null
   unusualQuantity: boolean
+  /** The work confirmed from the proposal. */
+  workId: number | null
 }
 
 export type ParsingState = 'not_parsed' | 'parsed' | 'failed'

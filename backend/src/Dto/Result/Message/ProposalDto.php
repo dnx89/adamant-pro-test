@@ -7,8 +7,8 @@ namespace App\Dto\Result\Message;
 use App\Dto\Result\Estimate\CandidateLineDto;
 
 /**
- * A proposal as the engineer reviews it, with links named by the external ids of messages and a
- * mark when its quantity is unusually large.
+ * A proposal as the engineer reviews it, with links named by the external ids of messages, a mark
+ * when its quantity is unusually large and the work confirmed from it.
  */
 final class ProposalDto
 {
@@ -33,6 +33,7 @@ final class ProposalDto
         public readonly ?string $correctedQuantity,
         public readonly ?string $correctingMessageExternalId,
         public readonly bool $unusualQuantity,
+        public readonly ?int $workId,
     ) {
     }
 }

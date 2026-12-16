@@ -162,6 +162,16 @@ class Proposal
         $this->correctingMessage = $correctingMessage;
     }
 
+    public function confirm(): void
+    {
+        $this->state = ProposalState::Confirmed;
+    }
+
+    public function reject(): void
+    {
+        $this->state = ProposalState::Rejected;
+    }
+
     public function getId(): int
     {
         return (int) $this->id;

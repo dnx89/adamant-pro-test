@@ -14,6 +14,7 @@ final class MessageDto
      * @param ?string $parsingState a ParsingState value; null for a duplicate, which is never parsed
      * @param string $status a MessageStatus value
      * @param list<ProposalDto> $proposals in the order made
+     * @param list<MessageWorkDto> $works the works the engineer added from the message by hand, in the order added
      */
     public function __construct(
         public readonly int $id,
@@ -36,6 +37,7 @@ final class MessageDto
         public readonly string $uploadFileName,
         public readonly string $status,
         public readonly array $proposals,
+        public readonly array $works,
     ) {
     }
 }
