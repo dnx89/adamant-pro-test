@@ -17,7 +17,7 @@ final class ImportResultDto
         public readonly string $fileName,
         public readonly \DateTimeImmutable $uploadedAt,
         public readonly int $newCount,
-        public readonly int $knownCount,
+        public readonly int $duplicateCount,
         public readonly array $conflictIds,
     ) {
     }

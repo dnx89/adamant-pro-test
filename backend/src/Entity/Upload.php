@@ -31,7 +31,7 @@ class Upload
     private int $newCount = 0;
 
     #[ORM\Column]
-    private int $knownCount = 0;
+    private int $duplicateCount = 0;
 
     #[ORM\Column]
     private int $conflictCount = 0;
@@ -52,10 +52,10 @@ class Upload
     /**
      * @param list<string> $conflictIds
      */
-    public function accept(int $newCount, int $knownCount, array $conflictIds): void
+    public function accept(int $newCount, int $duplicateCount, array $conflictIds): void
     {
         $this->newCount = $newCount;
-        $this->knownCount = $knownCount;
+        $this->duplicateCount = $duplicateCount;
         $this->conflictCount = count($conflictIds);
         $this->conflictIds = $conflictIds;
     }
@@ -85,9 +85,9 @@ class Upload
         return $this->newCount;
     }
 
-    public function getKnownCount(): int
+    public function getDuplicateCount(): int
     {
-        return $this->knownCount;
+        return $this->duplicateCount;
     }
 
     public function getConflictCount(): int

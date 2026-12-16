@@ -33,6 +33,7 @@ abstract class DatabaseTestCase extends WebTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        FakeLanguageModel::reset();
         $this->client = static::createClient();
 
         $connection = $this->connection();
@@ -301,5 +302,44 @@ abstract class DatabaseTestCase extends WebTestCase
             'vat' => $totals->vat->toString(),
             'total' => $totals->total->toString(),
         ];
+    }
+
+    /**
+     * Uploads the sample chat and parses it with the reference answer.
+     *
+     * @return array<mixed> the summary of the parse call
+     */
+    protected function parseSampleChat(): array
+    {
+        $this->uploadSampleMessages();
+        FakeLanguageModel::queueFixture('sample-answer.json');
+
+        return $this->sendJson('POST', '/api/parse');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function message(string $externalId): array
+    {
+        $found = $this->getJson('/api/messages?message=' . rawurlencode($externalId));
+        self::assertCount(1, $found, sprintf('Message %s is not listed.', $externalId));
+
+        return $found[0];
+    }
+
+    /**
+     * The first proposal of the message of this kind, on this estimate line when one is given.
+     *
+     * @return array<string, mixed>
+     */
+    protected function proposal(string $externalId, string $kind = 'work', ?int $lineNumber = null): array
+    {
+        foreach ($this->message($externalId)['proposals'] as $proposal) {
+            if ($proposal['kind'] === $kind && ($lineNumber === null || $proposal['estimateLineNumber'] === $lineNumber)) {
+                return $proposal;
+            }
+        }
+        self::fail(sprintf('Message %s has no %s proposal%s.', $externalId, $kind, $lineNumber !== null ? ' on line ' . $lineNumber : ''));
     }
 }

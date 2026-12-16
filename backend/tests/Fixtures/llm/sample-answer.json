@@ -1,0 +1,353 @@
+{
+  "messages": [
+    {
+      "message_id": "m01",
+      "no_work": true,
+      "items": []
+    },
+    {
+      "message_id": "m02",
+      "no_work": false,
+      "items": [
+        {
+          "kind": "work",
+          "estimate_line": 15,
+          "quantity": "140",
+          "approximate": true,
+          "description": null,
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        }
+      ]
+    },
+    {
+      "message_id": "m03",
+      "no_work": false,
+      "items": [
+        {
+          "kind": "work",
+          "estimate_line": 1,
+          "quantity": "35",
+          "approximate": false,
+          "description": null,
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        }
+      ]
+    },
+    {
+      "message_id": "m04",
+      "no_work": true,
+      "items": []
+    },
+    {
+      "message_id": "m05",
+      "no_work": false,
+      "items": [
+        {
+          "kind": "work",
+          "estimate_line": 3,
+          "quantity": "40",
+          "approximate": false,
+          "description": null,
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        },
+        {
+          "kind": "work",
+          "estimate_line": 2,
+          "quantity": "60",
+          "approximate": false,
+          "description": null,
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        },
+        {
+          "kind": "work",
+          "estimate_line": 5,
+          "quantity": "12",
+          "approximate": false,
+          "description": null,
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        }
+      ]
+    },
+    {
+      "message_id": "m06",
+      "no_work": false,
+      "items": [
+        {
+          "kind": "work",
+          "estimate_line": 8,
+          "quantity": "2",
+          "approximate": false,
+          "description": null,
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        }
+      ]
+    },
+    {
+      "message_id": "m07",
+      "no_work": true,
+      "items": []
+    },
+    {
+      "message_id": "m08",
+      "no_work": false,
+      "items": [
+        {
+          "kind": "question",
+          "estimate_line": null,
+          "quantity": "45",
+          "approximate": false,
+          "description": "Який кабель протягнули?",
+          "candidate_lines": [
+            2,
+            3,
+            4
+          ],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        }
+      ]
+    },
+    {
+      "message_id": "m09",
+      "no_work": false,
+      "items": [
+        {
+          "kind": "work",
+          "estimate_line": 6,
+          "quantity": "6",
+          "approximate": false,
+          "description": null,
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        },
+        {
+          "kind": "additional_work",
+          "estimate_line": null,
+          "quantity": "2",
+          "approximate": false,
+          "description": "Перенесення двох розеток на прохання замовника",
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        }
+      ]
+    },
+    {
+      "message_id": "m10",
+      "no_work": true,
+      "items": []
+    },
+    {
+      "message_id": "m11",
+      "no_work": false,
+      "items": [
+        {
+          "kind": "correction",
+          "estimate_line": 3,
+          "quantity": "35",
+          "approximate": false,
+          "description": null,
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": "m05",
+          "repeat_of": null
+        }
+      ]
+    },
+    {
+      "message_id": "m12",
+      "no_work": false,
+      "items": [
+        {
+          "kind": "work",
+          "estimate_line": 9,
+          "quantity": "1",
+          "approximate": false,
+          "description": null,
+          "candidate_lines": [],
+          "unconfirmed": {
+            "what": "тип щита (36 модулів) не підтверджено в чаті",
+            "asked_in": "m04"
+          },
+          "corrects": null,
+          "repeat_of": null
+        }
+      ]
+    },
+    {
+      "message_id": "m13",
+      "no_work": false,
+      "items": [
+        {
+          "kind": "repeat",
+          "estimate_line": null,
+          "quantity": null,
+          "approximate": false,
+          "description": "щит",
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": "m12"
+        },
+        {
+          "kind": "additional_work",
+          "estimate_line": null,
+          "quantity": "4",
+          "approximate": false,
+          "description": "Інтернет-розетки в переговорній",
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        }
+      ]
+    },
+    {
+      "message_id": "m14",
+      "no_work": false,
+      "items": [
+        {
+          "kind": "work",
+          "estimate_line": 3,
+          "quantity": "150",
+          "approximate": false,
+          "description": null,
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        }
+      ]
+    },
+    {
+      "message_id": "m16",
+      "no_work": false,
+      "items": [
+        {
+          "kind": "work",
+          "estimate_line": 11,
+          "quantity": "7",
+          "approximate": false,
+          "description": null,
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        },
+        {
+          "kind": "work",
+          "estimate_line": 13,
+          "quantity": "30",
+          "approximate": true,
+          "description": null,
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        }
+      ]
+    },
+    {
+      "message_id": "m17",
+      "no_work": true,
+      "items": []
+    },
+    {
+      "message_id": "m18",
+      "no_work": false,
+      "items": [
+        {
+          "kind": "additional_work",
+          "estimate_line": null,
+          "quantity": "3",
+          "approximate": false,
+          "description": "Датчики руху в коридорі",
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        }
+      ]
+    },
+    {
+      "message_id": "m19",
+      "no_work": false,
+      "items": [
+        {
+          "kind": "work",
+          "estimate_line": 7,
+          "quantity": "16",
+          "approximate": false,
+          "description": null,
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        },
+        {
+          "kind": "question",
+          "estimate_line": null,
+          "quantity": null,
+          "approximate": false,
+          "description": "Скільки розеток на кухні?",
+          "candidate_lines": [
+            6
+          ],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        }
+      ]
+    },
+    {
+      "message_id": "m20",
+      "no_work": false,
+      "items": [
+        {
+          "kind": "work",
+          "estimate_line": 10,
+          "quantity": "22",
+          "approximate": false,
+          "description": null,
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        },
+        {
+          "kind": "work",
+          "estimate_line": 14,
+          "quantity": "6",
+          "approximate": false,
+          "description": null,
+          "candidate_lines": [],
+          "unconfirmed": null,
+          "corrects": null,
+          "repeat_of": null
+        }
+      ]
+    }
+  ]
+}

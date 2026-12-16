@@ -7,7 +7,9 @@ namespace App\Repository;
 use App\Dto\Request\Message\MessageFilterDto;
 use App\Entity\ChatMessage;
 use App\Enum\MessageStatus;
+use App\Enum\ParsingState;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -108,5 +110,108 @@ final class ChatMessageRepository extends ServiceEntityRepository
         }
 
         return $query->getQuery()->getResult();
+    }
+
+    /**
+     * Messages waiting for parsing in the given run, in the order they were sent: not parsed, or
+     * failed in an earlier run; duplicates are never parsed. Only the messages stored from the given
+     * upload, when one is given.
+     *
+     * @return list<ChatMessage>
+     */
+    public function findToParse(string $run, ?int $uploadId = null): array
+    {
+        $query = $this
+            ->createQueryBuilder('m')
+            ->where('m.parsingState = :notParsed OR (m.parsingState = :failed AND (m.parsingRun IS NULL OR m.parsingRun <> :run))')
+            ->andWhere('m.duplicateOf IS NULL')
+            ->setParameter('notParsed', ParsingState::NotParsed)
+            ->setParameter('failed', ParsingState::Failed)
+            ->setParameter('run', $run)
+            ->orderBy('m.sentAt')
+            ->addOrderBy('m.id');
+        if ($uploadId !== null) {
+            $query->andWhere('IDENTITY(m.upload) = :upload')->setParameter('upload', $uploadId);
+        }
+
+        return $query->getQuery()->getResult();
+    }
+
+    /**
+     * Up to $limit messages, duplicates left out, sent before the given time and not among the
+     * excluded ones, in the order they were sent.
+     *
+     * @param list<int> $excludedIds
+     * @return list<ChatMessage>
+     */
+    public function findContext(\DateTimeImmutable $before, array $excludedIds, int $limit): array
+    {
+        if ($limit <= 0) {
+            return [];
+        }
+
+        $query = $this
+            ->createQueryBuilder('m')
+            ->where('m.sentAt < :before')
+            ->andWhere('m.duplicateOf IS NULL')
+            ->setParameter('before', $before, Types::DATETIMETZ_IMMUTABLE)
+            ->orderBy('m.sentAt', 'DESC')
+            ->addOrderBy('m.id', 'DESC')
+            ->setMaxResults($limit);
+        if ($excludedIds !== []) {
+            $query->andWhere('m.id NOT IN (:excluded)')->setParameter('excluded', $excludedIds);
+        }
+
+        return array_reverse($query->getQuery()->getResult());
+    }
+
+    /**
+     * Every stored original, in the order sent.
+     *
+     * @return list<ChatMessage>
+     */
+    public function findAllOriginals(): array
+    {
+        return $this->findBy(['duplicateOf' => null], ['sentAt' => 'ASC', 'id' => 'ASC']);
+    }
+
+    /**
+     * Locks the message's row for writing and reads it again, so a change made in between is seen.
+     */
+    public function lock(ChatMessage $message): void
+    {
+        $this->getEntityManager()->refresh($message, LockMode::PESSIMISTIC_WRITE);
+    }
+
+    /**
+     * How many messages of each upload wait for parsing: not parsed or failed, duplicates left out.
+     *
+     * @param list<int> $uploadIds
+     * @return array<int, int> by upload id; an upload with none is absent
+     */
+    public function countToParseByUpload(array $uploadIds): array
+    {
+        if ($uploadIds === []) {
+            return [];
+        }
+
+        $rows = $this
+            ->createQueryBuilder('m')
+            ->select('IDENTITY(m.upload) AS upload', 'COUNT(m.id) AS toParse')
+            ->where('IDENTITY(m.upload) IN (:uploads)')
+            ->andWhere('m.duplicateOf IS NULL')
+            ->andWhere('m.parsingState IN (:states)')
+            ->setParameter('uploads', $uploadIds)
+            ->setParameter('states', [ParsingState::NotParsed, ParsingState::Failed])
+            ->groupBy('m.upload')
+            ->getQuery()
+            ->getArrayResult();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[(int) $row['upload']] = (int) $row['toParse'];
+        }
+
+        return $counts;
     }
 }

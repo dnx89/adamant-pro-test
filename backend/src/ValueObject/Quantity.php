@@ -17,6 +17,9 @@ final class Quantity
 {
     public const MAX = '999999.99';
 
+    /** Above this a quantity the model proposed is marked for the engineer to check. */
+    public const UNUSUALLY_LARGE = '200000';
+
     private function __construct(
         public readonly BigDecimal $value,
         public readonly Unit $unit,

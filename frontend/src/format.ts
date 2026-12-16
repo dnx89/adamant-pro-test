@@ -1,5 +1,5 @@
 import { localDateTimeInput } from './api'
-import type { ActStatus, MessageStatus, Work } from './types'
+import type { ActStatus, MessageStatus, ParsingState, Work } from './types'
 
 const groups = new Intl.NumberFormat('uk-UA', { useGrouping: true, maximumFractionDigits: 0 })
 
@@ -66,6 +66,12 @@ export const messageStatusLabel: Record<MessageStatus, string> = {
   new: 'нове',
   duplicate: 'дублікат',
   duplicate_differs: 'дублікат, інший текст',
+}
+
+export const parsingStateLabel: Record<ParsingState, string> = {
+  not_parsed: 'не розібрано',
+  parsed: 'розібрано',
+  failed: 'не вдалося розібрати',
 }
 
 /** The address of one message on the messages page, scrolled to it. */

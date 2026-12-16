@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Import;
 
 use App\Tests\Support\DatabaseTestCase;
+use App\Tests\Support\FakeLanguageModel;
 
 final class UploadMessagesTest extends DatabaseTestCase
 {
@@ -13,7 +14,7 @@ final class UploadMessagesTest extends DatabaseTestCase
         $result = $this->uploadSampleMessages();
 
         self::assertResponseStatusCodeSame(201);
-        self::assertSame([20, 0, 0, []], [$result['newCount'], $result['knownCount'], $result['conflictCount'], $result['conflictIds']]);
+        self::assertSame([20, 0, 0, []], [$result['newCount'], $result['duplicateCount'], $result['conflictCount'], $result['conflictIds']]);
         self::assertSame(20, $this->messageRows());
         self::assertSame($result['uploadId'], $this->original('m01')['upload_id']);
     }
@@ -23,7 +24,7 @@ final class UploadMessagesTest extends DatabaseTestCase
         $first = $this->uploadSampleMessages();
         $second = $this->uploadSampleMessages();
 
-        self::assertSame([0, 20, 0], [$second['newCount'], $second['knownCount'], $second['conflictCount']]);
+        self::assertSame([0, 20, 0], [$second['newCount'], $second['duplicateCount'], $second['conflictCount']]);
         self::assertSame(40, $this->messageRows());
         self::assertSame($first['uploadId'], $this->original('m01')['upload_id']);
         self::assertSame([[$second['uploadId'], false]], array_map(static fn (array $d): array => [$d['upload_id'], $d['differs_from_original']], $this->duplicatesOf('m01')));
@@ -37,7 +38,7 @@ final class UploadMessagesTest extends DatabaseTestCase
         $result = $this->uploadFile($this->writeTemporary($messages), 'povidomlennya.json');
 
         self::assertResponseStatusCodeSame(201);
-        self::assertSame([20, 1, 0], [$result['newCount'], $result['knownCount'], $result['conflictCount']]);
+        self::assertSame([20, 1, 0], [$result['newCount'], $result['duplicateCount'], $result['conflictCount']]);
         self::assertSame(21, $this->messageRows());
         self::assertCount(1, $this->duplicatesOf('m01'));
     }
@@ -48,7 +49,7 @@ final class UploadMessagesTest extends DatabaseTestCase
 
         $result = $this->uploadFile($this->fixture('uploads/m11-changed-text.json'));
 
-        self::assertSame([0, 0, 1, ['m11']], [$result['newCount'], $result['knownCount'], $result['conflictCount'], $result['conflictIds']]);
+        self::assertSame([0, 1, 1, ['m11']], [$result['newCount'], $result['duplicateCount'], $result['conflictCount'], $result['conflictIds']]);
         self::assertSame('Вчора писав 40 м 3х2,5, насправді 35, перемірив', $this->original('m11')['text']);
         $duplicate = $this->duplicatesOf('m11')[0];
         self::assertTrue($duplicate['differs_from_original']);
@@ -63,7 +64,7 @@ final class UploadMessagesTest extends DatabaseTestCase
 
         $result = $this->uploadFile($this->writeTemporary($messages), 'povidomlennya.json');
 
-        self::assertSame([0, 20, 0], [$result['newCount'], $result['knownCount'], $result['conflictCount']]);
+        self::assertSame([0, 20, 0], [$result['newCount'], $result['duplicateCount'], $result['conflictCount']]);
     }
 
     public function testMessageWithoutTextRejectsTheWholeFile(): void
@@ -133,7 +134,7 @@ final class UploadMessagesTest extends DatabaseTestCase
         $history = $this->getJson('/api/uploads');
 
         self::assertSame([$second['uploadId'], $first['uploadId']], array_column($history, 'id'));
-        self::assertSame(['povidomlennya.json', 0, 20, null], [$history[0]['fileName'], $history[0]['newCount'], $history[0]['knownCount'], $history[0]['rejectionReason']]);
+        self::assertSame(['povidomlennya.json', 0, 20, null], [$history[0]['fileName'], $history[0]['newCount'], $history[0]['duplicateCount'], $history[0]['rejectionReason']]);
     }
 
     public function testForwardedCopyIsLinkedToItsOriginal(): void
@@ -152,6 +153,20 @@ final class UploadMessagesTest extends DatabaseTestCase
         $this->uploadSampleMessages();
 
         self::assertSame('m05', $this->original('m15')['forward_of_external_id']);
+    }
+
+    public function testDuplicatesAreNeverParsed(): void
+    {
+        $this->uploadSampleMessages();
+        $this->uploadSampleMessages();
+        FakeLanguageModel::queueFixture('sample-answer.json');
+
+        $this->sendJson('POST', '/api/parse');
+
+        self::assertSame(20, (int) $this->connection()->fetchOne("SELECT count(*) FROM chat_message WHERE parsing_state = 'parsed'"));
+        self::assertSame(20, (int) $this->connection()->fetchOne("SELECT count(*) FROM chat_message WHERE duplicate_of_id IS NOT NULL AND parsing_state = 'not_parsed'"));
+        $firstText = $this->sampleMessages()[0]['text'];
+        self::assertSame(1, substr_count(implode('', array_map(static fn ($prompt): string => $prompt->payload, FakeLanguageModel::prompts())), json_encode($firstText, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)));
     }
 
     private function messageRows(): int

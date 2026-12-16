@@ -116,15 +116,4 @@ final class MessageListTest extends DatabaseTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSame('Невідоме завантаження.', $this->responseJson()['error']['details']['fields']['upload']['message']);
     }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function message(string $externalId): array
-    {
-        $found = $this->getJson('/api/messages?message=' . rawurlencode($externalId));
-        self::assertCount(1, $found, sprintf('Message %s is not listed.', $externalId));
-
-        return $found[0];
-    }
 }

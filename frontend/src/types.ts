@@ -89,10 +89,11 @@ export interface Upload {
   uploadedAt: string
   fileName: string
   newCount: number
-  knownCount: number
+  duplicateCount: number
   conflictCount: number
   conflictIds: string[]
   rejectionReason: string | null
+  toParse: number
 }
 
 export type MessageStatus = 'new' | 'duplicate' | 'duplicate_differs'
@@ -110,8 +111,49 @@ export interface Message {
   forwardedFromSentAt: string | null
   forwardOfExternalId: string | null
   attachments: string[]
+  parsingState: ParsingState | null
+  failureReason: string | null
+  noWork: boolean
   uploadId: number
   uploadedAt: string
   uploadFileName: string
   status: MessageStatus
+  proposals: Proposal[]
 }
+
+export interface Status {
+  parsingAvailable: boolean
+  parsingUnavailableReason: string | null
+}
+
+export interface CandidateLine {
+  id: number
+  number: number
+  name: string
+  unit: string
+}
+
+export type ProposalKind = 'work' | 'question' | 'additional_work' | 'correction' | 'repeat'
+export type ProposalState = 'waiting' | 'confirmed' | 'rejected' | 'information'
+
+export interface Proposal {
+  id: number
+  kind: ProposalKind
+  state: ProposalState
+  estimateLineId: number | null
+  estimateLineNumber: number | null
+  estimateLineName: string | null
+  unit: string | null
+  quantity: string | null
+  approximate: boolean
+  description: string | null
+  candidateLines: CandidateLine[]
+  unconfirmedNote: string | null
+  askingMessageExternalId: string | null
+  linkedMessageExternalId: string | null
+  correctedQuantity: string | null
+  correctingMessageExternalId: string | null
+  unusualQuantity: boolean
+}
+
+export type ParsingState = 'not_parsed' | 'parsed' | 'failed'

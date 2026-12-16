@@ -23,8 +23,8 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 /**
  * Uploads of chat files. A file that is not in the format is rejected whole. Every message of an
  * accepted file is stored; one whose chat and id already have an original, stored earlier or earlier
- * in the same file, is stored as its duplicate and counted as already stored, or as a conflict when
- * its content differs. Every upload is kept in the history, rejected ones with their reason.
+ * in the same file, is stored as its duplicate and counted as one, and also as a conflict when its
+ * content differs. Every upload is kept in the history, rejected ones with their reason.
  */
 final class UploadService
 {
@@ -41,20 +41,24 @@ final class UploadService
     }
 
     /**
-     * @return list<UploadDto> newest first
+     * @return list<UploadDto> newest first, each with how many of its messages wait for parsing
      */
     public function list(): array
     {
+        $uploads = $this->uploads->findNewestFirst();
+        $toParse = $this->messages->countToParseByUpload(array_map(static fn (Upload $upload): int => $upload->getId(), $uploads));
+
         return array_map(static fn (Upload $upload): UploadDto => new UploadDto(
             $upload->getId(),
             $upload->getUploadedAt()->format(\DateTimeInterface::ATOM),
             $upload->getFileName(),
             $upload->getNewCount(),
-            $upload->getKnownCount(),
+            $upload->getDuplicateCount(),
             $upload->getConflictCount(),
             $upload->getConflictIds(),
             $upload->getRejectionReason(),
-        ), $this->uploads->findNewestFirst());
+            $toParse[$upload->getId()] ?? 0,
+        ), $uploads);
     }
 
     /**
@@ -78,7 +82,7 @@ final class UploadService
             $this->entityManager->persist($upload);
 
             $newCount = 0;
-            $knownCount = 0;
+            $duplicateCount = 0;
             $conflictIds = [];
             $originals = [];
             foreach ($items as $item) {
@@ -91,9 +95,8 @@ final class UploadService
                 } else {
                     $same = self::sameContent($original, $item);
                     $message->markAsDuplicateOf($original, !$same);
-                    if ($same) {
-                        ++$knownCount;
-                    } else {
+                    ++$duplicateCount;
+                    if (!$same) {
                         $conflictIds[] = (string) $item->id;
                     }
                 }
@@ -103,10 +106,10 @@ final class UploadService
 
             $this->linkForwards();
 
-            $upload->accept($newCount, $knownCount, $conflictIds);
+            $upload->accept($newCount, $duplicateCount, $conflictIds);
             $this->entityManager->flush();
 
-            return new ImportResultDto($upload->getId(), $fileName, $uploadedAt, $newCount, $knownCount, $conflictIds);
+            return new ImportResultDto($upload->getId(), $fileName, $uploadedAt, $newCount, $duplicateCount, $conflictIds);
         });
     }
 

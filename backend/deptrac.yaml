@@ -13,7 +13,7 @@ deptrac:
         - { type: directory, value: src/Command/.* }
     - name: Service
       collectors:
-        - { type: directory, value: src/Service/.* }
+        - { type: directory, value: src/Service/(?!Parsing/Model/).* }
     - name: Repository
       collectors:
         - { type: directory, value: src/Repository/.* }
@@ -38,9 +38,15 @@ deptrac:
     - name: Validator
       collectors:
         - { type: directory, value: src/Validator/.* }
+    - name: LanguageModel
+      collectors:
+        - { type: directory, value: src/Service/Parsing/Model/.* }
     - name: VendorHttpFoundation
       collectors:
         - { type: classLike, value: '^Symfony\\Component\\Http(Foundation|Kernel)\\.*' }
+    - name: VendorHttpClient
+      collectors:
+        - { type: classLike, value: '^Symfony\\(Contracts|Component)\\HttpClient\\.*' }
     - name: VendorDbalTypes
       collectors:
         - { type: classLike, value: '^Doctrine\\DBAL\\Types\\Types$' }
@@ -54,7 +60,7 @@ deptrac:
     Controller: [Service, Validator, Formatter, Dto, Enum, Exception, VendorHttpFoundation]
     EventListener: [Formatter, Dto, Exception, VendorHttpFoundation]
     Command: [Service, Dto]
-    Service: [Repository, Entity, Dto, Enum, ValueObject, Exception, Formatter]
+    Service: [Repository, LanguageModel, Entity, Dto, Enum, ValueObject, Exception, Formatter]
     Repository: [Entity, Dto, Enum, ValueObject, Formatter, VendorDbal, VendorDbalTypes, VendorOrmQuery]
     Entity: [Repository, Dto, Enum, ValueObject, Exception, VendorDbalTypes]
     Dto: [Entity, Enum, ValueObject, Exception]
@@ -63,3 +69,4 @@ deptrac:
     Exception: [Enum, ValueObject, Exception]
     Formatter: [Entity]
     Validator: [Exception, Formatter, VendorHttpFoundation]
+    LanguageModel: [Entity, Dto, Enum, Exception, VendorHttpClient]

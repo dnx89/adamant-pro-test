@@ -11,7 +11,9 @@ final class MessageDto
 {
     /**
      * @param list<string> $attachments
+     * @param ?string $parsingState a ParsingState value; null for a duplicate, which is never parsed
      * @param string $status a MessageStatus value
+     * @param list<ProposalDto> $proposals in the order made
      */
     public function __construct(
         public readonly int $id,
@@ -26,10 +28,14 @@ final class MessageDto
         public readonly ?string $forwardedFromSentAt,
         public readonly ?string $forwardOfExternalId,
         public readonly array $attachments,
+        public readonly ?string $parsingState,
+        public readonly ?string $failureReason,
+        public readonly bool $noWork,
         public readonly int $uploadId,
         public readonly string $uploadedAt,
         public readonly string $uploadFileName,
         public readonly string $status,
+        public readonly array $proposals,
     ) {
     }
 }

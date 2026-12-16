@@ -17,10 +17,11 @@ final class UploadDto
         public readonly string $uploadedAt,
         public readonly string $fileName,
         public readonly int $newCount,
-        public readonly int $knownCount,
+        public readonly int $duplicateCount,
         public readonly int $conflictCount,
         public readonly array $conflictIds,
         public readonly ?string $rejectionReason,
+        public readonly int $toParse,
     ) {
     }
 }

@@ -35,7 +35,7 @@ final class UploadController extends AbstractController
             'fileName' => $result->fileName,
             'uploadedAt' => $result->uploadedAt->format(\DateTimeInterface::ATOM),
             'newCount' => $result->newCount,
-            'knownCount' => $result->knownCount,
+            'duplicateCount' => $result->duplicateCount,
             'conflictCount' => count($result->conflictIds),
             'conflictIds' => $result->conflictIds,
         ], 201);

@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Enum\ParsingState;
 use App\Repository\ChatMessageRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * A message of the object's chat as the file gave it. Every received message is kept. The first one
- * with a chat and an id in the file is the original; a later one with the same chat and id is a
- * duplicate of it, marked when its content differs. An original is never overwritten.
+ * A message of the object's chat as the file gave it, with where its parsing stands. Every received
+ * message is kept. The first one with a chat and an id in the file is the original; a later one
+ * with the same chat and id is a duplicate of it, marked when its content differs, and is never
+ * parsed. An original is never overwritten.
  */
 #[ORM\Entity(repositoryClass: ChatMessageRepository::class)]
 #[ORM\Table(name: 'chat_message')]
@@ -62,6 +64,18 @@ class ChatMessage
 
     #[ORM\Column]
     private bool $differsFromOriginal = false;
+
+    #[ORM\Column(length: 16, enumType: ParsingState::class)]
+    private ParsingState $parsingState = ParsingState::NotParsed;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $failureReason = null;
+
+    #[ORM\Column]
+    private bool $noWork = false;
+
+    #[ORM\Column(length: 32, nullable: true)]
+    private ?string $parsingRun = null;
 
     /**
      * @param list<string> $attachments
@@ -170,5 +184,42 @@ class ChatMessage
     public function differsFromOriginal(): bool
     {
         return $this->differsFromOriginal;
+    }
+
+    public function getParsingState(): ParsingState
+    {
+        return $this->parsingState;
+    }
+
+    public function getFailureReason(): ?string
+    {
+        return $this->failureReason;
+    }
+
+    public function isNoWork(): bool
+    {
+        return $this->noWork;
+    }
+
+    public function markParsed(bool $noWork): void
+    {
+        $this->parsingState = ParsingState::Parsed;
+        $this->failureReason = null;
+        $this->noWork = $noWork;
+    }
+
+    public function markFailed(string $reason): void
+    {
+        $this->parsingState = ParsingState::Failed;
+        $this->failureReason = $reason;
+        $this->noWork = false;
+    }
+
+    /**
+     * Notes the run of parsing that last sent the message to the model.
+     */
+    public function recordParsingAttempt(string $run): void
+    {
+        $this->parsingRun = $run;
     }
 }

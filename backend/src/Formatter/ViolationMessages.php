@@ -61,6 +61,7 @@ final class ViolationMessages
         'work_rejection_taken' => 'Акти вже взяли {taken} {unit} — роботу не можна відхилити.',
         'file_missing' => 'Файл не передано або він не завантажився.',
         'file_rejected' => 'Файл відхилено: {reason}.',
+        'parsing_not_configured' => 'ключ мовної моделі не налаштовано',
         'over_estimate_confirmation_required' => 'Понад кошторис на {excess} {unit} (рядок {lineNumber}). Щоб зберегти, підтвердіть перевищення ще раз.',
     ];
 
