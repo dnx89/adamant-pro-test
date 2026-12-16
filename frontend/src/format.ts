@@ -1,5 +1,5 @@
 import { localDateTimeInput } from './api'
-import type { ActStatus, Work } from './types'
+import type { ActStatus, MessageStatus, Work } from './types'
 
 const groups = new Intl.NumberFormat('uk-UA', { useGrouping: true, maximumFractionDigits: 0 })
 
@@ -60,4 +60,15 @@ export const actStatusLabel: Record<ActStatus, string> = {
   sent: 'Відправлено замовнику',
   approved: 'Узгоджено із замовником',
   cancelled: 'Скасовано',
+}
+
+export const messageStatusLabel: Record<MessageStatus, string> = {
+  new: 'нове',
+  duplicate: 'дублікат',
+  duplicate_differs: 'дублікат, інший текст',
+}
+
+/** The address of one message on the messages page, scrolled to it. */
+export function messageLink(externalId: string): string {
+  return `/messages?message=${encodeURIComponent(externalId)}#${encodeURIComponent(externalId)}`
 }

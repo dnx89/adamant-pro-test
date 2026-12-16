@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Dto\Request\Message\MessageFilterDto;
 use App\Entity\ChatMessage;
+use App\Enum\MessageStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -69,5 +71,42 @@ final class ChatMessageRepository extends ServiceEntityRepository
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    /**
+     * The stored messages, originals and duplicates alike, that match the filter, newest first,
+     * with their uploads and the originals they forward.
+     *
+     * @return list<ChatMessage>
+     */
+    public function findForList(MessageFilterDto $filter): array
+    {
+        $query = $this
+            ->createQueryBuilder('m')
+            ->addSelect('u', 'o')
+            ->join('m.upload', 'u')
+            ->leftJoin('m.forwardOf', 'o')
+            ->orderBy('m.sentAt', 'DESC')
+            ->addOrderBy('m.id', 'DESC');
+        if ($filter->upload !== null) {
+            $query
+                ->andWhere('m.upload = :upload')
+                ->setParameter('upload', $filter->upload);
+        }
+        if ($filter->message !== null) {
+            $query
+                ->andWhere('m.externalId = :message')
+                ->setParameter('message', $filter->message);
+        }
+        if ($filter->status === MessageStatus::New->value) {
+            $query->andWhere('m.duplicateOf IS NULL');
+        }
+        if ($filter->status === MessageStatus::Duplicate->value || $filter->status === MessageStatus::DuplicateDiffers->value) {
+            $query
+                ->andWhere('m.duplicateOf IS NOT NULL AND m.differsFromOriginal = :differs')
+                ->setParameter('differs', $filter->status === MessageStatus::DuplicateDiffers->value);
+        }
+
+        return $query->getQuery()->getResult();
     }
 }

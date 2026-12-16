@@ -94,3 +94,24 @@ export interface Upload {
   conflictIds: string[]
   rejectionReason: string | null
 }
+
+export type MessageStatus = 'new' | 'duplicate' | 'duplicate_differs'
+
+export interface Message {
+  id: number
+  chat: string
+  externalId: string
+  sentAt: string
+  author: string
+  authorName: string | null
+  authorRole: string | null
+  text: string
+  forwardedFromAuthor: string | null
+  forwardedFromSentAt: string | null
+  forwardOfExternalId: string | null
+  attachments: string[]
+  uploadId: number
+  uploadedAt: string
+  uploadFileName: string
+  status: MessageStatus
+}

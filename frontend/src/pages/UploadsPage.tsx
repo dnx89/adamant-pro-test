@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { ActionFeedback } from '../components/ActionFeedback'
 import { Field } from '../components/Field'
@@ -45,7 +46,7 @@ export function UploadsPage() {
       {uploads.error && <div className="error">{uploads.error}</div>}
       <table>
         <thead>
-          <tr><th>Дата і час</th><th>Файл</th><th className="num">Нових</th><th className="num">Уже збережених</th><th className="num">У конфлікті</th><th>Причина відхилення</th></tr>
+          <tr><th>Дата і час</th><th>Файл</th><th className="num">Нових</th><th className="num">Уже збережених</th><th className="num">У конфлікті</th><th>Причина відхилення</th><th></th></tr>
         </thead>
         <tbody>
           {uploads.data?.map((row) => (
@@ -56,6 +57,7 @@ export function UploadsPage() {
               <td className="num">{row.rejectionReason ? '—' : row.knownCount}</td>
               <td className="num">{row.rejectionReason ? '—' : row.conflictCount}{row.conflictIds.length > 0 && <span className="note"> ({row.conflictIds.join(', ')})</span>}</td>
               <td>{row.rejectionReason ?? ''}</td>
+              <td>{!row.rejectionReason && <Link to={`/messages?upload=${row.id}`}>Повідомлення</Link>}</td>
             </tr>
           ))}
         </tbody>
