@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, dateTimeInput, decimalInput, localDateTimeInput } from '../api'
 import { ActionFeedback } from '../components/ActionFeedback'
@@ -53,6 +53,7 @@ function WorkRow({ work, lines, onDone, chosen, onChoose }: RowProps) {
   return (
     <tr>
       <td>{chosen !== null && <input type="checkbox" checked={chosen} onChange={(event) => onChoose(event.target.checked)} />}</td>
+      <td>{work.id}</td>
       <td>
         {workTitle(work)}
         {additional && <div className="note">додаткова робота, {formatPrice(work.price ?? '0')} за {work.unit}</div>}
@@ -99,6 +100,20 @@ export function WorksPage() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const onlyWork = params.get('work')
+  const [workInput, setWorkInput] = useState(onlyWork ?? '')
+  // the table is filtered once typing stops, not on every digit
+  useEffect(() => {
+    if (workInput === (onlyWork ?? '')) {
+      return
+    }
+    const timer = setTimeout(() => setParams(workInput === '' ? {} : { work: workInput }, { replace: true }), 600)
+    return () => clearTimeout(timer)
+  }, [workInput, onlyWork, setParams])
+  const showAll = () => {
+    setWorkInput('')
+    setParams({})
+  }
+  const shown = works.data?.filter((work) => onlyWork === null || String(work.id) === onlyWork)
 
   const choose = (id: number, on: boolean) => setChosen((current) => {
     const next = new Set(current)
@@ -120,16 +135,18 @@ export function WorksPage() {
         </button>
       </div>
       {adding && <AddWorkForm lines={lines.data ?? []} onDone={() => { setAdding(false); return reloadAll() }} />}
-      {onlyWork && (
-        <p className="note">Показано лише одну роботу. <button type="button" onClick={() => setParams({})}>Показати всі</button></p>
-      )}
+      <div className="filters">
+        <input type="number" min="1" placeholder="№ роботи" value={workInput} onChange={(event) => setWorkInput(event.target.value)} />
+        {onlyWork && <button type="button" onClick={showAll}>Показати всі</button>}
+      </div>
+      {onlyWork && shown?.length === 0 && <p className="muted">Роботи № {onlyWork} немає.</p>}
       {works.error && <div className="error">{works.error}</div>}
       <table>
         <thead>
-          <tr><th></th><th>Робота</th><th>Джерело</th><th>Дата</th><th className="num">Кількість</th><th className="num">В актах</th><th className="num">Вільно</th><th>Коментар</th><th></th></tr>
+          <tr><th></th><th>№</th><th>Робота</th><th>Джерело</th><th>Дата</th><th className="num">Кількість</th><th className="num">В актах</th><th className="num">Вільно</th><th>Коментар</th><th></th></tr>
         </thead>
         <tbody>
-          {works.data?.filter((work) => onlyWork === null || String(work.id) === onlyWork).map((work) => (
+          {shown?.map((work) => (
             <WorkRow
               key={`${work.id}-${work.quantity}-${work.performedAt}-${work.estimateLineId}-${work.name}-${work.unit}-${work.price}-${work.rejected}`}
               work={work}
